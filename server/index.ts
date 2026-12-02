@@ -1,24 +1,32 @@
 /**
- * ORIGIN RELAY — ローカル状態リレー
+ * ORIGIN RELAY — ローカル状態リレー + ORIGIN LIVE（OBS 連携）
  *
  * 操作パネルと OBS ブラウザソース（映像出力）は別のブラウザプロセスで動くため、
  * BroadcastChannel では届かない。この小さな WebSocket サーバーが番組状態を保持し配信する。
  *
  * - 127.0.0.1 のみで待ち受け（外部ネットワークに公開しない / §17）
  * - 最後の状態を data/state.json に保存し、再起動後に復元する（§16 / §22 FAILURE TEST）
- * - 将来: Claude API プロキシ (APIキーをブラウザに渡さない)、SQLite、FFmpeg ジョブをここへ追加
+ * - OBS WebSocket へはここだけが接続する（パスワードは .env の OBS_WS_PASSWORD）
+ * - 録画メタデータと録画中の映像切替ログを data/recordings.json に保存
  */
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { RELAY_DEFAULT_PORT, RELAY_PATH, type ClientRole, type ServerMessage, type StudioState } from '../shared/protocol.ts'
+import { RELAY_DEFAULT_PORT, RELAY_PATH, type ClientMessage, type ClientRole, type ServerMessage, type StudioState } from '../shared/protocol.ts'
 import { initialState, isClientMessage, reduce } from '../shared/state.ts'
 import { parseSceneCommand } from '../shared/scene.ts'
+import { isObsAction } from '../shared/obs.ts'
+import { ObsController } from './obs.ts'
+import { RecordingLog } from './recordings.ts'
 
 const PORT = Number(process.env.ORIGIN_RELAY_PORT) || RELAY_DEFAULT_PORT
 const HOST = '127.0.0.1'
-const STATE_FILE = resolve(process.env.ORIGIN_DATA_DIR ?? 'data', 'state.json')
+const DATA_DIR = resolve(process.env.ORIGIN_DATA_DIR ?? 'data')
+const STATE_FILE = resolve(DATA_DIR, 'state.json')
+const OBS_URL = process.env.OBS_WS_URL || 'ws://127.0.0.1:4455'
+const OBS_ENABLED = process.env.OBS_WS_ENABLED !== '0'
+const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d)
 
 function loadState(): StudioState {
   try {
@@ -49,10 +57,53 @@ function saveState(s: StudioState) {
 let state = loadState()
 const roles = new Map<WebSocket, ClientRole>()
 
+// ───────────────────────── OBS / recordings ─────────────────────────
+
+const recordings = new RecordingLog(resolve(DATA_DIR, 'recordings.json'), (list) =>
+  broadcast({ type: 'recordings', recordings: list.slice(0, 50) }, 'control'),
+)
+
+let reconciled = false
+const obs = new ObsController({
+  url: OBS_URL,
+  password: process.env.OBS_WS_PASSWORD,
+  diskWarnGB: num(process.env.ORIGIN_DISK_WARN_GB, 30),
+  diskCriticalGB: num(process.env.ORIGIN_DISK_CRITICAL_GB, 10),
+  diskAutoStopGB: num(process.env.ORIGIN_DISK_AUTOSTOP_GB, 2),
+  onStatus: (s) => {
+    if (s.connection === 'connected' && !reconciled) {
+      reconciled = true
+      recordings.reconcile(s.recording.active, state.program)
+    }
+    if (s.connection !== 'connected') reconciled = false
+    broadcast({ type: 'obs', status: s }, 'control')
+  },
+  onMeters: (levels) => broadcast({ type: 'meters', levels }, 'control'),
+  onRecordState: (e) => {
+    if (e.state === 'started') recordings.start(e.outputPath, state.program)
+    else if (e.state === 'stopped') recordings.stop(e.outputPath)
+    else recordings.event(e.state)
+  },
+  onNotice: (level, message) => {
+    console.log(`[obs] ${message}`)
+    broadcast({ type: 'notice', level, message }, 'control')
+  },
+})
+
+// ───────────────────────── HTTP / WS ─────────────────────────
+
 const http = createServer((req, res) => {
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
-    res.end(JSON.stringify({ ok: true, revision: state.revision, clients: roles.size }))
+    res.end(
+      JSON.stringify({
+        ok: true,
+        revision: state.revision,
+        clients: roles.size,
+        obs: obs.getStatus().connection,
+        recording: obs.getStatus().recording.active,
+      }),
+    )
     return
   }
   res.writeHead(404).end()
@@ -63,13 +114,37 @@ const wss = new WebSocketServer({ server: http, path: RELAY_PATH, maxPayload: 25
 function send(ws: WebSocket, msg: ServerMessage) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg))
 }
-function broadcast(msg: ServerMessage) {
-  for (const ws of wss.clients) send(ws, msg)
+/** onlyRole を指定すると、その役割のクライアントだけに送る（OBS 出力に不要な情報を流さない） */
+function broadcast(msg: ServerMessage, onlyRole?: ClientRole) {
+  const data = JSON.stringify(msg)
+  for (const ws of wss.clients) {
+    if (onlyRole && roles.get(ws) !== onlyRole) continue
+    if (ws.readyState === ws.OPEN) ws.send(data)
+  }
 }
 function peers(): ServerMessage {
   const p: Record<ClientRole, number> = { control: 0, output: 0, preview: 0 }
   for (const r of roles.values()) p[r]++
   return { type: 'peers', peers: p }
+}
+
+async function handleObs(ws: WebSocket, msg: Extract<ClientMessage, { type: 'obs' }>) {
+  const requestId = String(msg.requestId ?? '')
+  if (!isObsAction(msg.command)) {
+    send(ws, { type: 'obs-result', requestId, ok: false, error: '不明な OBS 操作です' })
+    return
+  }
+  if (!OBS_ENABLED && msg.command.action !== 'reconnect') {
+    send(ws, { type: 'obs-result', requestId, ok: false, error: 'OBS 連携は無効です（OBS_WS_ENABLED=0）' })
+    return
+  }
+  try {
+    const message = await obs.run(msg.command)
+    send(ws, { type: 'obs-result', requestId, ok: true, message })
+  } catch (e) {
+    const err = e as Error & { code?: number }
+    send(ws, { type: 'obs-result', requestId, ok: false, error: err.message || 'OBS 操作に失敗しました' })
+  }
 }
 
 wss.on('connection', (ws, req) => {
@@ -91,14 +166,26 @@ wss.on('connection', (ws, req) => {
     }
     if (!isClientMessage(msg)) return
     if (msg.type === 'hello') {
-      roles.set(ws, msg.role)
+      const role: ClientRole = msg.role === 'output' || msg.role === 'preview' ? msg.role : 'control'
+      roles.set(ws, role)
+      if (role === 'control') {
+        send(ws, { type: 'obs', status: obs.getStatus() })
+        send(ws, { type: 'recordings', recordings: recordings.list().slice(0, 50) })
+      }
       broadcast(peers())
+      return
+    }
+    if (msg.type === 'obs') {
+      if (roles.get(ws) !== 'control') return // 出力ページからの操作は受け付けない
+      void handleObs(ws, msg)
       return
     }
     const next = reduce(state, msg)
     if (!next) return
+    const sceneChanged = msg.type === 'take' || next.program.overlay.visible !== state.program.overlay.visible || next.program.overlay.title !== state.program.overlay.title
     state = next
     saveState(state)
+    if (sceneChanged) recordings.logScene(state.program)
     broadcast({ type: 'state', state })
   })
   ws.on('close', () => {
@@ -118,4 +205,18 @@ http.on('error', (e: NodeJS.ErrnoException) => {
 
 http.listen(PORT, HOST, () => {
   console.log(`[relay] ORIGIN RELAY  ws://${HOST}:${PORT}${RELAY_PATH}  (revision ${state.revision})`)
+  if (OBS_ENABLED) {
+    console.log(`[relay] OBS WebSocket → ${OBS_URL}${process.env.OBS_WS_PASSWORD ? '（パスワードあり）' : '（パスワードなし）'}`)
+    obs.start()
+  } else {
+    console.log('[relay] OBS 連携は無効です（OBS_WS_ENABLED=0）')
+  }
 })
+
+// 終了時は OBS の録画を止めない（録画は OBS 側で継続させ、データを守る）
+for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(sig, () => {
+    void obs.stop().finally(() => process.exit(0))
+    setTimeout(() => process.exit(0), 1000).unref()
+  })
+}

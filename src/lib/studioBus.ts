@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { ClientMessage, ClientRole, ServerMessage, StudioState } from '../../shared/protocol.ts'
+import { initialObsStatus, type MeterLevels, type ObsAction, type ObsStatus, type RecordingEntry } from '../../shared/obs.ts'
 import type { OverlaySpec, SceneCommand } from '../../shared/scene.ts'
 import { initialState, reduce } from '../../shared/state.ts'
 
@@ -13,10 +14,26 @@ import { initialState, reduce } from '../../shared/state.ts'
  */
 export type BusConnection = 'connecting' | 'relay' | 'local'
 
+export interface Notice {
+  id: number
+  level: 'info' | 'warn' | 'error'
+  message: string
+  at: number
+}
+
 export interface BusSnapshot {
   state: StudioState
   connection: BusConnection
   peers: Record<ClientRole, number>
+  obs: ObsStatus
+  recordings: RecordingEntry[]
+  notices: Notice[]
+}
+
+export interface ObsResult {
+  ok: boolean
+  message?: string
+  error?: string
 }
 
 const LS_KEY = 'origin.state.v1'
@@ -42,10 +59,19 @@ class StudioBus {
   private snapshot: BusSnapshot
   private role: ClientRole
   private url = ''
+  private seq = 0
+  private pending = new Map<string, { resolve: (r: ObsResult) => void; timer: ReturnType<typeof setTimeout> }>()
 
   constructor(role: ClientRole) {
     this.role = role
-    this.snapshot = { state: loadLocal(), connection: 'connecting', peers: { control: 0, output: 0, preview: 0 } }
+    this.snapshot = {
+      state: loadLocal(),
+      connection: 'connecting',
+      peers: { control: 0, output: 0, preview: 0 },
+      obs: initialObsStatus(),
+      recordings: [],
+      notices: [],
+    }
     this.channel?.addEventListener('message', (e: MessageEvent<StudioState>) => {
       // LOCAL モード時のみ BroadcastChannel の状態を採用（リレー接続中はリレーが正）
       if (this.snapshot.connection !== 'relay') this.acceptState(e.data)
@@ -82,8 +108,36 @@ class StudioBus {
       } catch {
         return
       }
-      if (msg.type === 'state') this.acceptState(msg.state, true)
-      else if (msg.type === 'peers') this.set({ peers: msg.peers })
+      switch (msg.type) {
+        case 'state':
+          this.acceptState(msg.state, true)
+          break
+        case 'peers':
+          this.set({ peers: msg.peers })
+          break
+        case 'obs':
+          this.set({ obs: msg.status })
+          break
+        case 'recordings':
+          this.set({ recordings: msg.recordings })
+          break
+        case 'meters':
+          this.meters = msg.levels
+          this.meterListeners.forEach((l) => l())
+          break
+        case 'notice':
+          this.notify(msg.level, msg.message)
+          break
+        case 'obs-result': {
+          const p = this.pending.get(msg.requestId)
+          if (p) {
+            this.pending.delete(msg.requestId)
+            clearTimeout(p.timer)
+            p.resolve({ ok: msg.ok, message: msg.message, error: msg.error })
+          }
+          break
+        }
+      }
     }
     ws.onclose = () => {
       if (this.ws !== ws) return
@@ -93,7 +147,12 @@ class StudioBus {
   }
 
   private fallback() {
-    this.set({ connection: 'local', peers: { control: 0, output: 0, preview: 0 } })
+    for (const [id, p] of this.pending) {
+      clearTimeout(p.timer)
+      p.resolve({ ok: false, error: 'リレーとの接続が切れました' })
+      this.pending.delete(id)
+    }
+    this.set({ connection: 'local', peers: { control: 0, output: 0, preview: 0 }, obs: initialObsStatus() })
     const delay = Math.min(15000, 1000 * 2 ** this.retry++)
     this.retryTimer = setTimeout(() => this.open(), delay)
   }
@@ -129,6 +188,42 @@ class StudioBus {
     this.dispatch({ type: 'overlay', overlay })
   }
 
+  /** OBS 操作を依頼する（リレー経由）。結果は Promise で返る */
+  obs(command: ObsAction): Promise<ObsResult> {
+    if (this.snapshot.connection !== 'relay' || this.ws?.readyState !== WebSocket.OPEN) {
+      return Promise.resolve({ ok: false, error: 'リレーに接続されていません（npm run dev で起動してください）' })
+    }
+    const requestId = `q${Date.now().toString(36)}${(++this.seq).toString(36)}`
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(requestId)
+        resolve({ ok: false, error: 'OBS からの応答がありません（タイムアウト）' })
+      }, 15000)
+      this.pending.set(requestId, { resolve, timer })
+      this.ws!.send(JSON.stringify({ type: 'obs', requestId, command } satisfies ClientMessage))
+    })
+  }
+
+  notify(level: Notice['level'], message: string) {
+    const n: Notice = { id: ++this.seq, level, message, at: Date.now() }
+    this.set({ notices: [...this.snapshot.notices, n].slice(-5) })
+    setTimeout(() => this.dismiss(n.id), level === 'error' ? 15000 : 6000)
+  }
+
+  dismiss(id: number) {
+    this.set({ notices: this.snapshot.notices.filter((x) => x.id !== id) })
+  }
+
+  private meters: MeterLevels = {}
+  private meterListeners = new Set<() => void>()
+  subscribeMeters = (cb: () => void) => {
+    this.meterListeners.add(cb)
+    return () => {
+      this.meterListeners.delete(cb)
+    }
+  }
+  getMeters = () => this.meters
+
   private set(patch: Partial<BusSnapshot>) {
     this.snapshot = { ...this.snapshot, ...patch }
     this.listeners.forEach((l) => l())
@@ -154,5 +249,18 @@ export function getBus(role: ClientRole, url: string): StudioBus {
 export function useStudioBus(role: ClientRole, url: string) {
   const b = getBus(role, url)
   const snap = useSyncExternalStore(b.subscribe, b.getSnapshot)
-  return { ...snap, take: (c: SceneCommand) => b.take(c), setOverlay: (o: OverlaySpec) => b.setOverlay(o) }
+  return {
+    ...snap,
+    take: (c: SceneCommand) => b.take(c),
+    setOverlay: (o: OverlaySpec) => b.setOverlay(o),
+    obsCall: (c: ObsAction) => b.obs(c),
+    notify: (level: Notice['level'], message: string) => b.notify(level, message),
+    dismiss: (id: number) => b.dismiss(id),
+  }
+}
+
+/** 音声メーター（10Hz）。再描画をメーター部品だけに限定するため別購読 */
+export function useMeters(): MeterLevels {
+  if (!bus) throw new Error('bus not initialised')
+  return useSyncExternalStore(bus.subscribeMeters, bus.getMeters)
 }

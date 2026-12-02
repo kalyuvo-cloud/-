@@ -16,6 +16,8 @@
 - 映像制御はすべて `SceneCommand`（`shared/scene.ts`, §8-4）。外部入力（AI 出力・手入力・保存データ）は必ず `parseSceneCommand()` を通す。
 - 状態遷移は純粋関数 `shared/state.ts#reduce` に集約し、リレーとローカルの両方で共有する。
 - 見た目の変換は `src/visual/looks.ts`（SceneCommand → Look）。描画は `CosmosEngine`（Three.js）、トランジション・テロップは GSAP。
+- OBS にはリレーだけが接続する（`server/obs.ts`）。ブラウザは `obsCall()` で依頼する。リレーや UI の障害で OBS の録画を止めない。
+- OBS 連携の変更は `server/mock-obs.ts` と `tests/live.test.ts` で検証する（`npm run dev:mock` で UI 確認）。
 - `shared/` はブラウザと Node 双方から読むため依存ライブラリを持たない。TS は erasable syntax のみ（Node の type stripping で直接実行）。
 
 ## コーディング規約

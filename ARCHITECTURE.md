@@ -29,7 +29,7 @@
 
 | システム | 役割 | 現在のコード | 予定 |
 |---|---|---|---|
-| ORIGIN LIVE | 対話収録・OBS | `SettingsScreen`（OBS 手順）、`StudioScreen` の録画パネル（無効表示） | PHASE 2: `server/obs.ts`（obs-websocket-js） |
+| ORIGIN LIVE | 対話収録・OBS | `server/obs.ts`（ObsController）, `server/recordings.ts`, `components/LivePanels.tsx`, `components/ObsSetupPanel.tsx`, `server/mock-obs.ts` | 音声の個別トラック管理（PHASE 6） |
 | ORIGIN VISUAL | 映像 | `src/visual/*`（CosmosEngine, OutputStage, Overlay, looks） | PHASE 3: 素材レイヤー（動画/画像/3D）を Look の上に合成 |
 | ORIGIN DIRECTOR | 演出制御 | `shared/scene.ts`, `src/lib/presets.ts`, `DirectorScreen` | PHASE 4–5: キーワード/年表/図解、Claude API 提案 |
 | ORIGIN EDITOR | 編集・書き出し | `EditorScreen`（プレースホルダ） | PHASE 6: FFmpeg ジョブ（サーバー側） |
@@ -44,7 +44,11 @@ shared/               ブラウザ・Node 共通（依存なし）
   scene.ts            SceneCommand スキーマと検証 parseSceneCommand()
   protocol.ts         リレーのメッセージ型
   state.ts            純粋な状態遷移 reduce()
+shared/obs.ts         OBS 状態・操作・録画ログの型
 server/index.ts       ORIGIN RELAY（ws）
+server/obs.ts         OBS WebSocket 制御（接続・録画・シーン・音声・容量・自動構成）
+server/recordings.ts  録画ログ（data/recordings.json）
+server/mock-obs.ts    obs-websocket v5 模擬サーバー（テスト・デモ）
 src/
   App.tsx             シェル（ナビ・ステータス）
   main.tsx            操作パネル起動
@@ -73,6 +77,14 @@ data/                 ローカルデータ（Git 管理外）
 2. リレーが `reduce()` で検証・適用、revision を +1、全クライアントへ `state` を配信、`data/state.json` へ保存
 3. `output.html` が新しい revision を受信 → シーン部分が変わっていれば `transition` に従い Look を切替、テロップは独立してアニメーション
 4. 操作パネル内のプレビューも同じ `output.html`（`role=preview`）を iframe で表示するため、見た目は OBS 出力と一致する
+
+## データフロー（録画）
+
+1. 操作パネル → `{type:'obs', command:{action:'startRecord'}}` → リレー → `ObsController.run()` → OBS `StartRecord`
+2. OBS の `RecordStateChanged(STARTED, outputPath)` → `RecordingLog.start()`、全操作パネルへ `ObsStatus` を配信
+3. 録画中の `take` / テロップ変更 → `RecordingLog.logScene()`（録画ファイル内の位置で記録）
+4. 1 秒ごとに `GetRecordStatus` でタイムコード、10 秒ごとに録画先の空き容量を確認
+5. OBS が切断されても録画は OBS 側で継続。再接続時に `reconcile()` で状態を突き合わせる
 
 ## 出力ステージの座標系
 

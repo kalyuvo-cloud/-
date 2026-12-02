@@ -4,6 +4,7 @@
  * 操作パネル(index.html)と映像出力(output.html, OBSブラウザソース)は別プロセスで動くため、
  * 状態は「リレー」が保持し、全クライアントへ配信する。
  */
+import type { MeterLevels, ObsAction, ObsStatus, RecordingEntry } from './obs.ts'
 import type { SceneCommand } from './scene.ts'
 
 export const RELAY_DEFAULT_PORT = 4317
@@ -23,7 +24,13 @@ export type ClientMessage =
   | { type: 'hello'; role: ClientRole }
   | { type: 'take'; command: SceneCommand }
   | { type: 'overlay'; overlay: SceneCommand['overlay'] }
+  | { type: 'obs'; requestId: string; command: ObsAction }
 
 export type ServerMessage =
   | { type: 'state'; state: StudioState }
   | { type: 'peers'; peers: Record<ClientRole, number> }
+  | { type: 'obs'; status: ObsStatus }
+  | { type: 'obs-result'; requestId: string; ok: boolean; error?: string; message?: string }
+  | { type: 'meters'; levels: MeterLevels }
+  | { type: 'recordings'; recordings: RecordingEntry[] }
+  | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }

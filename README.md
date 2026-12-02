@@ -8,7 +8,7 @@
 - 右 58%: **ORIGIN VISUAL**（会話に合わせて変化する映像）
 - 両方を OBS で同時収録し、ドキュメンタリー **THE ORIGIN** を制作する
 
-> 現在の状態: **PHASE 1 (FOUNDATION) 完了**。詳細は [ROADMAP.md](ROADMAP.md) / [FEATURES.md](FEATURES.md)。
+> 現在の状態: **PHASE 2 (ORIGIN LIVE) 完了** — Windows 実機での OBS 検証待ち。詳細は [ROADMAP.md](ROADMAP.md) / [FEATURES.md](FEATURES.md)。
 
 ---
 
@@ -40,7 +40,19 @@ npm run dev
 
 本番相当で動かす場合は `npm run build && npm start`（出力 URL は http://127.0.0.1:4173/output.html）。
 
-## OBS の設定（1920×1080）
+## OBS との接続（初回のみ）
+
+1. OBS → ツール → **WebSocket サーバー設定** →「WebSocket サーバーを有効にする」。ポート 4455、パスワードを控える
+2. プロジェクト直下で `.env.example` を `.env` にコピーし、`OBS_WS_PASSWORD=` にパスワードを記入
+3. `npm run dev` を再起動 → 画面右上の **OBS** が「接続中」になる
+4. **SETTINGS → 「OBS シーンを自動構成」** を押すと、OBS に「ORIGIN STUDIO」シーン（Claude 用ウィンドウキャプチャ＋映像ブラウザソース）が作られます。
+   その後 OBS で「Claude 公式画面」ソースのプロパティを開き、Claude を表示しているブラウザウィンドウを選択してください。
+
+> OBS がなくても試せます: `npm run dev:mock`（OBS WebSocket の模擬サーバー付き。録画ファイルは作られません）
+
+## OBS の手動設定（1920×1080）
+
+自動構成を使わない場合:
 
 1. 設定 → 映像: 基本解像度・出力解像度を **1920×1080**、FPS **30**
 2. ソース「ブラウザ」: URL `http://127.0.0.1:5173/output.html`、幅 **1114**、高さ **1080**、位置 **X=806, Y=0**
@@ -50,17 +62,24 @@ npm run dev
 
 アプリ内の **SETTINGS** 画面にも、現在の分割比率に合わせた数値が表示されます。
 
-## 使い方（PHASE 1 時点）
+## 使い方
 
-- **STUDIO**: シーンボタン（または `1`〜`0`, `Q`, `W` キー）で映像を即時切替。`H` でテロップ表示切替。テロップ編集・情報分類（VERIFIED / THEORY / …）の表示。
+- **STUDIO**: 録画 開始/一時停止/再開/停止（タイムコード・空き容量表示）、OBS シーン切替、ソース表示切替、音声メーターとミュート。シーンボタン（または `1`〜`0`, `Q`, `W` キー）で映像を即時切替。`H` でテロップ表示切替。テロップ編集・情報分類（VERIFIED / THEORY / …）の表示。
 - **DIRECTOR**: 映像制御 JSON（§8-4）を直接入力・検証して ON AIR。
-- **SETTINGS**: 出力解像度・左右比率・接続先。
+- **ARCHIVE**: 録画履歴。各録画の中で「何分何秒にどのシーン/テロップを出したか」を記録（`data/recordings.json`）。
+- **SETTINGS**: 出力解像度・左右比率・OBS 接続状態・OBS シーン自動構成。
+
+### 録画データの保護
+- 録画ファイルは OBS が書き込みます。アプリやリレーが落ちても OBS の録画は止まりません。
+- 録画先の空き容量が `ORIGIN_DISK_CRITICAL_GB` 未満だと録画開始をブロック、`ORIGIN_DISK_AUTOSTOP_GB` 未満になると録画を自動停止してファイルを確定させます。
+- OBS の録画形式は **MKV** または **ハイブリッド MP4**（OBS 30.2+）を推奨。通常の MP4 は異常終了時にファイル全体が壊れることがあります。
 
 ## スクリプト
 
 | コマンド | 内容 |
 |---|---|
 | `npm run dev` | リレー + Vite 開発サーバー |
+| `npm run dev:mock` | 上記 + OBS 模擬サーバー（OBS なしで動作確認） |
 | `npm run build` | 型チェック + 本番ビルド |
 | `npm start` | リレー + ビルド済みアプリ |
 | `npm test` | ユニット / 結合テスト（Vitest） |

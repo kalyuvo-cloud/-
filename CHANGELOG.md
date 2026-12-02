@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.2.0] — 2026-12-02 — PHASE 2: ORIGIN LIVE
+### Added
+- OBS WebSocket 連携（サーバー側 `server/obs.ts`）: 自動再接続、認証エラー検出、状態集約
+- 録画 開始/停止/一時停止/再開、タイムコード、ヘッダー REC 表示、停止前確認
+- OBS シーン切替、ソース表示/非表示、音声メーター（10Hz）とミュート
+- OBS「ORIGIN STUDIO」シーン自動構成（ウィンドウキャプチャ + ブラウザソース + キャンバス設定、確認付き・冪等）
+- 録画先の空き容量監視（警告 / 録画開始ブロック / 自動停止）
+- 録画ログ `data/recordings.json`（ファイル内位置でのシーンログ、リレー再起動時の突き合わせ）
+- ARCHIVE に録画履歴、通知トースト
+- OBS 模擬サーバー `npm run dev:mock`、テスト 12 件追加（計 25 件）
+### Changed
+- OBS の接続先/パスワードはブラウザ設定から削除し `.env` に一本化
+- 未使用だった「既定のトランジション」設定を削除
+
 ## [0.1.0] — 2026-12-02 — PHASE 1: FOUNDATION
 ### Added
 - React 19 + Vite 8 + TypeScript + Tailwind CSS 4 のプロジェクト基盤

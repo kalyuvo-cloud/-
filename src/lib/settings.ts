@@ -7,8 +7,6 @@ import { RELAY_DEFAULT_PORT, RELAY_PATH } from '../../shared/protocol.ts'
  */
 export interface Settings {
   relayUrl: string
-  obsHost: string
-  obsPort: number
   outputWidth: number
   outputHeight: number
   /** 左（Claude 画面）の比率。仕様既定 42% */
@@ -20,8 +18,6 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   relayUrl: `ws://127.0.0.1:${RELAY_DEFAULT_PORT}${RELAY_PATH}`,
-  obsHost: '127.0.0.1',
-  obsPort: 4455,
   outputWidth: 1920,
   outputHeight: 1080,
   leftRatio: 0.42,

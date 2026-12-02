@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { obsLabel, obsTone } from './components/LivePanels.tsx'
 import { cx, StatusPill } from './components/ui.tsx'
 import { navigate, useRoute, type Route } from './lib/router.ts'
 import { useSettings } from './lib/settings.ts'
@@ -30,7 +31,8 @@ const SCREENS: Record<Route, () => ReactNode> = {
 export function App() {
   const route = useRoute()
   const settings = useSettings()
-  const { connection, peers } = useStudioBus('control', settings.relayUrl)
+  const { connection, peers, obs, notices, dismiss } = useStudioBus('control', settings.relayUrl)
+  const rec = obs.recording
 
   return (
     <div className="flex h-full min-h-0">
@@ -80,11 +82,48 @@ export function App() {
               value={connection === 'relay' ? `${peers.output} 出力` : '—'}
               title="接続中の映像出力（OBS ブラウザソース等）の数"
             />
-            <StatusPill tone="off" label="OBS" value="未接続" title="OBS WebSocket 連携は PHASE 2 で実装" />
+            <StatusPill
+              tone={connection === 'relay' ? obsTone(obs.connection) : 'off'}
+              label="OBS"
+              value={connection === 'relay' ? obsLabel(obs.connection) : '—'}
+              title={obs.error ?? obs.obsVersion ?? obs.url}
+            />
+            {rec.active && (
+              <button
+                onClick={() => navigate('studio')}
+                className={cx(
+                  'flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[12px] tabular-nums',
+                  rec.paused ? 'border-warn/50 text-warn' : 'border-live/60 bg-live/10 text-live',
+                )}
+              >
+                <span className={cx('h-2 w-2 rounded-full', rec.paused ? 'bg-warn' : 'animate-pulse bg-live')} />
+                {rec.paused ? 'PAUSED' : 'REC'} {rec.timecode}
+              </button>
+            )}
             <StatusPill tone="off" label="CLAUDE API" value="未設定" title="Claude API 連携は PHASE 5 で実装" />
           </div>
         </header>
         <main className="min-h-0 flex-1 overflow-auto">{SCREENS[route]()}</main>
+      </div>
+
+      {/* Notices */}
+      <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex w-[380px] flex-col gap-2" aria-live="polite">
+        {notices.map((n) => (
+          <div
+            key={n.id}
+            role={n.level === 'error' ? 'alert' : 'status'}
+            className={cx(
+              'pointer-events-auto flex items-start gap-3 rounded-lg border bg-panel/95 px-4 py-3 text-[12.5px] leading-relaxed shadow-2xl backdrop-blur',
+              n.level === 'error' ? 'border-live/50' : n.level === 'warn' ? 'border-warn/50' : 'border-line',
+            )}
+          >
+            <span className={cx('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', n.level === 'error' ? 'bg-live' : n.level === 'warn' ? 'bg-warn' : 'bg-accent')} />
+            <span className="flex-1 text-mute">{n.message}</span>
+            <button onClick={() => dismiss(n.id)} className="text-faint hover:text-ink" aria-label="閉じる">
+              ×
+            </button>
+          </div>
+        ))}
       </div>
     </div>
   )

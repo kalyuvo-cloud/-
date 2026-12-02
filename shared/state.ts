@@ -35,5 +35,5 @@ export function reduce(state: StudioState, msg: ClientMessage): StudioState | nu
 export function isClientMessage(v: unknown): v is ClientMessage {
   if (typeof v !== 'object' || v === null) return false
   const t = (v as { type?: unknown }).type
-  return t === 'hello' || t === 'take' || t === 'overlay'
+  return t === 'hello' || t === 'take' || t === 'overlay' || t === 'obs'
 }

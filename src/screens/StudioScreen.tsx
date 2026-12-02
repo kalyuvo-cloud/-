@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { KNOWLEDGE_CLASSES, KNOWLEDGE_LABEL_JA, type KnowledgeClass, type OverlaySpec, type SceneCommand } from '../../shared/scene.ts'
-import { Button, cx, Field, inputCls, NotYet, Panel, Segmented } from '../components/ui.tsx'
+import { AudioPanel, ObsScenePanel, RecordPanel } from '../components/LivePanels.tsx'
+import { Button, cx, Field, inputCls, Panel, Segmented } from '../components/ui.tsx'
 import { EPISODE_001_PRESETS } from '../lib/presets.ts'
 import { splitWidths, updateSettings, useSettings } from '../lib/settings.ts'
 import { useStudioBus } from '../lib/studioBus.ts'
@@ -90,6 +91,8 @@ export function StudioScreen() {
       {/* ── Right rail ── */}
       <div className="flex flex-col gap-5">
         <RecordPanel />
+        <ObsScenePanel />
+        <AudioPanel />
         <DirectorModePanel />
         <OverlayPanel key={state.revision} overlay={program.overlay} onApply={setOverlay} />
         <NowPlaying program={program} />
@@ -160,25 +163,6 @@ function ScenePresets({ program, onTake }: { program: SceneCommand; onTake: (c: 
             </button>
           )
         })}
-      </div>
-    </Panel>
-  )
-}
-
-function RecordPanel() {
-  return (
-    <Panel title="RECORDING" right={<span className="font-mono text-[11px] text-faint">00:00:00</span>}>
-      <div className="flex items-center gap-2">
-        <Button variant="danger" disabled className="flex-1 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-white" /> 録画開始
-        </Button>
-        <Button disabled>一時停止</Button>
-        <Button disabled>停止</Button>
-      </div>
-      <div className="mt-3">
-        <NotYet phase={2}>
-          OBS WebSocket 連携は次フェーズで実装します。現在は OBS 側で録画を操作してください。
-        </NotYet>
       </div>
     </Panel>
   )
