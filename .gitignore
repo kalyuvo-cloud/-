@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.local
+.eval/
+!**/docs/*.png
+.DS_Store
+Thumbs.db
+*.log
+# large binaries: keep out of git, track in assets/registry.json instead
+assets/**/*.mp4
+assets/**/*.mov
+assets/**/*.wav
+assets/**/*.blend
+assets/**/*.psd
+assets/**/*.aep

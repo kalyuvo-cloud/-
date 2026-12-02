@@ -1,0 +1,35 @@
+{
+  "project": "yugure",
+  "path": "projects/web/yugure",
+  "benchmark": "TEST 1 Premium Website",
+  "evaluator": "visual-critic rubric, applied inline by the lead agent from real screenshots (r1–r5)",
+  "rounds": [
+    { "round": 1, "date": "2026-12-02",
+      "scores": { "visual_quality": 74, "originality": 70, "art_direction": 78, "typography": 87, "composition": 80, "color": 68, "ui_ux": 75, "motion": 78, "performance": 82, "responsiveness": 80, "accessibility": 80, "technical_quality": 82 },
+      "issues": [
+        { "severity": "high", "where": "background shader", "problem": "Shoji lattice invisible; background reads as a generic linear gradient", "fix": "Model the light as a sheared window with explicit kumiko bars; shadow softness grows with the hour" },
+        { "severity": "high", "where": "ink colour", "problem": "Text turned mint green mid-scroll: color-mix in oklch interpolated hue 80→250 through green", "fix": "Mix ink in oklab; keep oklch only for bg where the hue path goes through rose" },
+        { "severity": "medium", "where": "hours chapter", "problem": "Pinned clock (18:08) and header clock (18:31) disagreed", "fix": "One story clock: intro 0→0.3, pinned chapter 0.3→1" },
+        { "severity": "medium", "where": "header", "problem": "mix-blend-mode: difference tinted the logo cyan over warm tones", "fix": "Plain ink colour + faint gradient backdrop" },
+        { "severity": "low", "where": "CSS", "problem": "Japanese font @font-face table made critical CSS 64KB gzip", "fix": "Load it with a dynamic import (critical CSS → 4.9KB gzip)" }
+      ], "verdict": "refine" },
+    { "round": 2, "date": "2026-12-02",
+      "scores": { "visual_quality": 81, "originality": 85, "art_direction": 84, "typography": 87, "composition": 82, "color": 76, "ui_ux": 81, "motion": 80, "performance": 80, "responsiveness": 80, "accessibility": 78, "technical_quality": 85 },
+      "issues": [
+        { "severity": "high", "where": "shader tone", "problem": "Scene grey and washed out; night lamp muddy", "fix": "Ambient values were linear but too high once gamma-encoded; cut ambient ~4x, add a hot core to the lamp" },
+        { "severity": "medium", "where": "hero lede", "problem": "Muted text over the light patch lost contrast", "fix": "Full ink colour + soft text-shadow in the bg colour" }
+      ], "verdict": "refine" },
+    { "round": 3, "date": "2026-12-02",
+      "scores": { "visual_quality": 86, "originality": 87, "art_direction": 89, "typography": 88, "composition": 84, "color": 85, "ui_ux": 81, "motion": 82, "performance": 80, "responsiveness": 76, "accessibility": 80, "technical_quality": 86 },
+      "issues": [
+        { "severity": "medium", "where": "mobile portrait", "problem": "Light window filled the whole screen; body text sat on bright lattice", "fix": "Scale window and lattice by aspect, move it up, dim it on portrait" }
+      ], "verdict": "refine" },
+    { "round": 5, "date": "2026-12-02",
+      "scores": { "visual_quality": 86, "originality": 87, "art_direction": 89, "typography": 88, "composition": 84, "color": 85, "ui_ux": 82, "motion": 82, "performance": 80, "responsiveness": 84, "accessibility": 82, "technical_quality": 86 },
+      "issues": [
+        { "severity": "low", "where": "performance", "problem": "Only measured in software GL", "fix": "Verify on real GPU / integrated GPU laptop" },
+        { "severity": "low", "where": "motion", "problem": "Timing not yet reviewed as video", "fix": "Add video capture to visual-eval" }
+      ], "verdict": "ship" }
+  ],
+  "final": { "verdict": "ship", "gate": "all items >= 80, visual_quality & originality >= 85: passed" }
+}

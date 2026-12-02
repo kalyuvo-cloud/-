@@ -1,0 +1,32 @@
+{
+  "id": "pattern-cursor-as-light",
+  "title": "Cursor as a light source",
+  "category": "Experimental",
+  "style": [
+    "Cinematic",
+    "Minimal"
+  ],
+  "quality": "Premium",
+  "tags": [
+    "interaction",
+    "lighting",
+    "cursor"
+  ],
+  "source": {
+    "type": "book",
+    "author": "Studio idea bank",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "interaction": "Pointer position drives a light that reveals texture/typography in a dark scene",
+    "light": "Radial falloff with slight lag (lerp 0.1) for physicality"
+  },
+  "key_insight": "Replacing hover states with illumination turns exploration itself into the content.",
+  "techniques": [
+    "CSS mask-image radial-gradient with --mx/--my",
+    "shader uniform uMouse with damping"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}

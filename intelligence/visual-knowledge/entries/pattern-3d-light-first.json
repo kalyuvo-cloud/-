@@ -1,0 +1,35 @@
+{
+  "id": "pattern-3d-light-first",
+  "title": "Real-time 3D: light and tone-mapping before geometry",
+  "category": "3D",
+  "style": [
+    "Realistic",
+    "Cinematic"
+  ],
+  "quality": "Realistic",
+  "tags": [
+    "three.js",
+    "lighting",
+    "tone-mapping"
+  ],
+  "source": {
+    "type": "book",
+    "author": "Physically based rendering practice (three.js docs, film lighting)",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "light": "Environment map for ambient + one key light with soft shadows; fog for depth",
+    "color": "Linear workflow, ACES/AgX tone mapping, sRGB output",
+    "camera": "Long lens (50–85mm equiv.) for monumentality, slow dolly"
+  },
+  "key_insight": "Simple geometry under correct light and tone mapping beats detailed geometry under flat light.",
+  "techniques": [
+    "RoomEnvironment/PMREM",
+    "ACESFilmic or AgX",
+    "exponential fog",
+    "subtle bloom on emissive only"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "ultimate-creative-studio",
+  "private": true,
+  "type": "module",
+  "description": "Studio-wide tooling: knowledge base CLI and visual evaluation harness. Each project under projects/ has its own package.json.",
+  "scripts": {
+    "kb": "node tools/kb.mjs",
+    "kb:validate": "node tools/kb.mjs validate",
+    "eval": "node tools/visual-eval.mjs",
+    "doctor": "node tools/doctor.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "engines": { "node": ">=22" }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "pattern-japanese-ma-negative-space",
+  "title": "Japanese 'ma': interval as active design element",
+  "category": "Web",
+  "style": [
+    "Japanese",
+    "Minimal"
+  ],
+  "quality": "Premium",
+  "tags": [
+    "japanese",
+    "whitespace",
+    "rhythm"
+  ],
+  "source": {
+    "type": "book",
+    "author": "Japanese aesthetics (ma, yohaku) in architecture and graphic design",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "layout": "Vertical rhythm with deliberate pauses; vertical text (writing-mode: vertical-rl) as accent",
+    "typography": "Mincho display + Gothic body; generous line-height 1.9–2.1 for Japanese",
+    "motion": "Pauses between motions are designed, not incidental"
+  },
+  "key_insight": "Design the silence between elements and between movements, not only the elements.",
+  "techniques": [
+    "writing-mode: vertical-rl",
+    "timeline gaps (pauses) in GSAP",
+    "palt font-feature for Japanese kerning"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}

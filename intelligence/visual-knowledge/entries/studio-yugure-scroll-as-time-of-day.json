@@ -1,0 +1,48 @@
+{
+  "id": "studio-yugure-scroll-as-time-of-day",
+  "title": "Scroll as time of day (Maison Yūgure)",
+  "category": "Web",
+  "style": [
+    "Luxury",
+    "Japanese",
+    "Cinematic",
+    "Minimal"
+  ],
+  "quality": "Premium",
+  "tags": [
+    "premium-web",
+    "shader",
+    "scroll",
+    "storytelling",
+    "shoji",
+    "lighting"
+  ],
+  "source": {
+    "type": "studio-project",
+    "url": "projects/web/yugure",
+    "author": "Ultimate Creative Studio",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "layout": "Editorial 12-col, one focal element per viewport, 22vh section rhythm",
+    "color": "Two OKLCH states (umber dusk / ink night) interpolated by one scroll-driven variable; ink mixed in oklab",
+    "typography": "Bodoni Moda display at 11.5vw with -0.035em tracking; Geist text; Shippori Mincho accents",
+    "light": "Full-screen shader: sheared window of sun with kumiko lattice; shadows soften as hour passes; lamp turns on at night",
+    "motion": "Line-mask reveals (expo.out 1.4–1.6s), scrubbed word reveal, one pinned chapter",
+    "interaction": "Scroll = story clock; cursor adds faint lamp light at night",
+    "technology": "Vite, GSAP ScrollTrigger, Lenis, raw WebGL2"
+  },
+  "key_insight": "Bind colour, light and UI to one narrative variable driven by scroll; the page becomes an experience of time rather than a list of sections.",
+  "techniques": [
+    "single state.hour drives CSS var --h and shader uniform",
+    "piecewise mapping: intro 0→0.3, pinned chapter 0.3→1",
+    "procedural CSS 'light studies' instead of product photos"
+  ],
+  "evaluation": {
+    "file": "intelligence/evaluation-history/yugure.json",
+    "visual_quality": 86,
+    "originality": 87
+  },
+  "status": "active",
+  "added": "2026-12-02"
+}

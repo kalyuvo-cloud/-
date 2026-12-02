@@ -1,0 +1,37 @@
+{
+  "id": "pattern-editorial-luxury-whitespace",
+  "title": "Luxury editorial: whitespace as the product",
+  "category": "Web",
+  "style": [
+    "Luxury",
+    "Editorial",
+    "Minimal"
+  ],
+  "quality": "Premium",
+  "tags": [
+    "premium-web",
+    "typography",
+    "whitespace"
+  ],
+  "source": {
+    "type": "book",
+    "author": "Studio synthesis of luxury fashion/watch brand sites and print editorial design",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "layout": "Asymmetric 12-col grid; one focal element per viewport; 20–30vh section gaps",
+    "typography": "High-contrast serif display at 8–14vw with tight tracking; small uppercase sans for meta at 0.7rem/0.2em",
+    "color": "Near-monochrome warm neutrals + one metallic or deep accent used <5% of surface",
+    "motion": "Slow (1–1.6s) expo-out reveals; nothing loops",
+    "eye_flow": "Z-pattern broken by single oversized word or image"
+  },
+  "key_insight": "Perceived value scales with what is withheld: fewer elements, larger scale contrast, slower motion.",
+  "techniques": [
+    "clamp() fluid type",
+    "line-mask text reveals",
+    "sticky captions beside oversized imagery"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}

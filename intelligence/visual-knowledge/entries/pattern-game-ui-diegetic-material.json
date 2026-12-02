@@ -1,0 +1,34 @@
+{
+  "id": "pattern-game-ui-diegetic-material",
+  "title": "Game UI: interface made of the world's own material",
+  "category": "Game",
+  "style": [
+    "Stylized",
+    "Futuristic"
+  ],
+  "quality": "Stylized",
+  "tags": [
+    "game-ui",
+    "worldbuilding",
+    "diegetic"
+  ],
+  "source": {
+    "type": "book",
+    "author": "Studio synthesis of diegetic/spatial game UI practice",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "material": "Panels borrow the world's fabrication (etched metal, projected light, paper, carved stone)",
+    "interaction": "Every input gets <100ms visual + audio feedback; focus is always visible",
+    "information_architecture": "Primary stats glanceable at periphery, detail on demand"
+  },
+  "key_insight": "Ask 'what would people in this world build this UI from?' and let that answer drive every visual decision.",
+  "techniques": [
+    "state matrix for each widget",
+    "gamepad-first focus grid",
+    "micro-scale + sound on select"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}

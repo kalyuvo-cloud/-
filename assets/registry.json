@@ -1,0 +1,59 @@
+{
+  "schema": "id, file, category, tags[], location, license, commercial_use (true|false|\"unknown\"), source, format, resolution, usage",
+  "assets": [
+    {
+      "id": "font-bodoni-moda",
+      "file": "npm:@fontsource/bodoni-moda",
+      "category": "font",
+      "tags": [
+        "font",
+        "web"
+      ],
+      "location": "node_modules (per project)",
+      "license": "SIL Open Font License 1.1",
+      "commercial_use": true,
+      "source": "Google Fonts via Fontsource",
+      "format": "woff2",
+      "resolution": null,
+      "usage": [
+        "projects/web/yugure"
+      ]
+    },
+    {
+      "id": "font-geist",
+      "file": "npm:@fontsource/geist",
+      "category": "font",
+      "tags": [
+        "font",
+        "web"
+      ],
+      "location": "node_modules (per project)",
+      "license": "SIL Open Font License 1.1",
+      "commercial_use": true,
+      "source": "Google Fonts via Fontsource",
+      "format": "woff2",
+      "resolution": null,
+      "usage": [
+        "projects/web/yugure"
+      ]
+    },
+    {
+      "id": "font-shippori-mincho",
+      "file": "npm:@fontsource/shippori-mincho",
+      "category": "font",
+      "tags": [
+        "font",
+        "web"
+      ],
+      "location": "node_modules (per project)",
+      "license": "SIL Open Font License 1.1",
+      "commercial_use": true,
+      "source": "Google Fonts via Fontsource",
+      "format": "woff2",
+      "resolution": null,
+      "usage": [
+        "projects/web/yugure"
+      ]
+    }
+  ]
+}

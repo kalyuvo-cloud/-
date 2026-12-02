@@ -1,0 +1,35 @@
+{
+  "id": "pattern-film-title-graphic-reduction",
+  "title": "Title sequence: graphic reduction of the story's core motif",
+  "category": "Video",
+  "style": [
+    "Cinematic",
+    "Editorial"
+  ],
+  "quality": "Stylized",
+  "tags": [
+    "title-sequence",
+    "motion",
+    "typography"
+  ],
+  "source": {
+    "type": "film",
+    "author": "Mid-century modernist title design tradition (e.g. Saul Bass era)",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "layout": "Flat planes, hard-edged shapes, extreme negative space",
+    "color": "2–3 flat colours, often one saturated against black/white",
+    "motion": "Shapes transform into the next shape; cuts on musical accents",
+    "typography": "Credits integrated into the graphic system rather than overlaid"
+  },
+  "key_insight": "Reduce the film's theme to one abstract shape and let every shot be a transformation of it.",
+  "techniques": [
+    "shape morph via SVG paths",
+    "cut on beat (BPM grid)",
+    "credits as part of composition"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}

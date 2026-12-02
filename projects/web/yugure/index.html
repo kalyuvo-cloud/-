@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maison Yūgure — Objects of evening light</title>
+  <meta name="description" content="Maison Yūgure, a fictional Kyoto atelier that makes objects for the hour between day and night." />
+  <meta name="theme-color" content="#2a1f17" />
+</head>
+<body>
+  <canvas id="light" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="bar">
+    <a class="logo" href="#top" aria-label="Maison Yūgure, back to top">Maison <em>Yūgure</em></a>
+    <p class="clock" aria-label="Hour in the story"><span class="clock__label">Kyoto</span> <time id="clock">17:40</time></p>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="meta reveal">Atelier of evening light · Kyoto</p>
+      <h1 id="hero-title" class="hero__title">
+        <span class="line"><span>The hour</span></span>
+        <span class="line line--indent"><span>between.</span></span>
+      </h1>
+      <p class="hero__jp" lang="ja" aria-hidden="true">夕暮</p>
+      <p class="hero__lede reveal">We make lamps for the forty minutes when the sun has gone but the night has not yet arrived. Scroll slowly. The light will change.</p>
+      <p class="hero__cue meta" aria-hidden="true"><span></span>Scroll</p>
+    </section>
+
+    <section class="manifesto" aria-label="Manifesto">
+      <p class="manifesto__text" data-words>A lamp should not fight the dark. It should keep the last of the afternoon a little longer, the way washi holds warmth after the sun has left the room.</p>
+    </section>
+
+    <section class="objects" aria-labelledby="objects-title">
+      <header class="objects__head">
+        <p class="meta reveal">The collection · III objects</p>
+        <h2 id="objects-title" class="h2"><span class="line"><span>Three studies</span></span><span class="line"><span><em>in</em> held light</span></span></h2>
+      </header>
+
+      <article class="object" data-object="1">
+        <div class="study study--hozuki" role="img" aria-label="Light study: an oval glow, like a lantern seen through paper"><span class="study__core"></span></div>
+        <div class="object__text">
+          <p class="object__no meta">No. 01</p>
+          <h3 class="object__name"><span lang="ja" class="jp">鬼灯</span> Hōzuki</h3>
+          <p class="object__body reveal">A lantern of folded kōzo paper over a brass frame. Its light is an ember: warm at the centre, soft at the skin, never sharp.</p>
+          <dl class="object__spec reveal"><div><dt>Material</dt><dd>Kōzo washi, brass</dd></div><div><dt>Colour</dt><dd>1900 K</dd></div><div><dt>Height</dt><dd>42 cm</dd></div></dl>
+        </div>
+      </article>
+
+      <article class="object object--flip" data-object="2">
+        <div class="study study--tsurube" role="img" aria-label="Light study: a narrow vertical slit of light"><span class="study__core"></span></div>
+        <div class="object__text">
+          <p class="object__no meta">No. 02</p>
+          <h3 class="object__name"><span lang="ja" class="jp">釣瓶</span> Tsurube</h3>
+          <p class="object__body reveal">Named for the autumn sun that falls like a well bucket. A single vertical opening in smoked cedar lets one line of light into the room.</p>
+          <dl class="object__spec reveal"><div><dt>Material</dt><dd>Yakisugi cedar</dd></div><div><dt>Colour</dt><dd>2200 K</dd></div><div><dt>Height</dt><dd>68 cm</dd></div></dl>
+        </div>
+      </article>
+
+      <article class="object" data-object="3">
+        <div class="study study--akatsuki" role="img" aria-label="Light study: a low horizontal band of light, like a horizon"><span class="study__core"></span></div>
+        <div class="object__text">
+          <p class="object__no meta">No. 03</p>
+          <h3 class="object__name"><span lang="ja" class="jp">残照</span> Zanshō</h3>
+          <p class="object__body reveal">The afterglow, made into a floor lamp. A long, low horizon of light that sits beneath the eye line and asks you to sit down.</p>
+          <dl class="object__spec reveal"><div><dt>Material</dt><dd>Lacquer, silk</dd></div><div><dt>Colour</dt><dd>2400 K</dd></div><div><dt>Length</dt><dd>120 cm</dd></div></dl>
+        </div>
+      </article>
+    </section>
+
+    <section class="hours" aria-labelledby="hours-title">
+      <div class="hours__pin">
+        <h2 id="hours-title" class="visually-hidden">The hours</h2>
+        <p class="hours__time" aria-hidden="true"><span id="hours-h">17</span><span class="hours__colon">:</span><span id="hours-m">40</span></p>
+        <ol class="hours__steps">
+          <li><span lang="ja" class="jp">西日</span><span>17:40 — The western sun lies down across the tatami.</span></li>
+          <li><span lang="ja" class="jp">薄明</span><span>18:30 — Colour leaves before light does.</span></li>
+          <li><span lang="ja" class="jp">灯</span><span>19:20 — Someone lights a lamp.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="visit" aria-labelledby="visit-title">
+      <p class="meta reveal">By appointment</p>
+      <h2 id="visit-title" class="h2 visit__title"><span class="line"><span>Visit the atelier</span></span><span class="line"><span><em>at dusk.</em></span></span></h2>
+      <p class="visit__body reveal">We open only between 17:00 and 20:00, so every lamp is seen in the light it was made for.</p>
+      <a class="cta reveal" href="#top"><span>Request a visit</span><span class="cta__arrow" aria-hidden="true">→</span></a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Maison Yūgure is a fictional atelier, designed as a benchmark by Ultimate Creative Studio.</p>
+    <p lang="ja" class="jp">夕暮工房</p>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

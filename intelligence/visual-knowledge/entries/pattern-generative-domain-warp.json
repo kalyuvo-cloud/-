@@ -1,0 +1,35 @@
+{
+  "id": "pattern-generative-domain-warp",
+  "title": "Generative art: domain-warped FBM as living material",
+  "category": "Experimental",
+  "style": [
+    "Organic",
+    "Experimental"
+  ],
+  "quality": "Experimental",
+  "tags": [
+    "shader",
+    "glsl",
+    "generative",
+    "noise"
+  ],
+  "source": {
+    "type": "book",
+    "author": "Classic procedural texturing technique (domain warping of fractal noise)",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "material": "Marble/smoke/ink-like flows without textures",
+    "color": "Palette mapped from warp intensity via cosine palette",
+    "interaction": "Cursor injects offset into warp field"
+  },
+  "key_insight": "Feeding noise into its own coordinates yields organic complexity for ~20 lines of shader code.",
+  "techniques": [
+    "fbm(p + fbm(p + t))",
+    "cosine palette a+b*cos(2π(c*t+d))",
+    "grain dither against banding"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}

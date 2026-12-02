@@ -1,0 +1,34 @@
+{
+  "id": "pattern-scroll-as-timeline",
+  "title": "Scroll as a scrubbable film timeline",
+  "category": "Motion",
+  "style": [
+    "Cinematic"
+  ],
+  "quality": "Premium",
+  "tags": [
+    "scroll",
+    "gsap",
+    "storytelling",
+    "premium-web"
+  ],
+  "source": {
+    "type": "book",
+    "author": "Studio synthesis of award-winning scrollytelling sites",
+    "accessed": "2026-12-02"
+  },
+  "analysis": {
+    "interaction": "Scroll position maps 1:1 to a timeline; user controls pace, never loses control",
+    "motion": "Pinned scenes with scrub inertia 0.5–1; scene transitions as camera moves",
+    "information_architecture": "Chapters with clear progress indicator"
+  },
+  "key_insight": "Treat scroll as a playhead the user owns: pin sparingly, scrub with light inertia, always show progress.",
+  "techniques": [
+    "ScrollTrigger scrub + pin",
+    "Lenis lerp 0.08–0.1",
+    "progress rail"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-02"
+}
