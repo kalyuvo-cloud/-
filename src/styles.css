@@ -1,0 +1,67 @@
+@import '@fontsource/noto-sans-jp/400.css';
+@import '@fontsource/noto-sans-jp/500.css';
+@import '@fontsource/noto-sans-jp/700.css';
+@import '@fontsource/noto-serif-jp/500.css';
+@import '@fontsource/noto-serif-jp/600.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import 'tailwindcss';
+
+/* THE ORIGIN STUDIO design tokens (MASTER SPEC §5-2, §5-3) */
+@theme {
+  --color-void: #080b12;
+  --color-deep: #111827;
+  --color-panel: #151c29;
+  --color-panel-2: #1a2232;
+  --color-ink: #ffffff;
+  --color-mute: #a8b0c0;
+  --color-faint: #6b7487;
+  --color-accent: #8ccfff;
+  --color-gold: #d6b978;
+  --color-line: #273244;
+  --color-live: #ff5a5f;
+  --color-ok: #7fd8a6;
+  --color-warn: #e9b66b;
+
+  --font-sans: 'Inter Variable', 'Noto Sans JP', 'Helvetica Neue', system-ui, sans-serif;
+  --font-serif: 'Noto Serif JP', serif;
+  --font-mono: 'JetBrains Mono Variable', 'Inter Variable', monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-void);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'palt';
+}
+
+::selection {
+  background: rgb(140 207 255 / 0.3);
+}
+
+/* thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #273244 transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}

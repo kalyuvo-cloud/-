@@ -1,0 +1,34 @@
+# CLAUDE.md — THE ORIGIN STUDIO 開発ルール
+
+マスター仕様書（THE ORIGIN STUDIO COMPLETE MASTER BLUEPRINT v1.0）が全体の基準。§番号はその仕様書の章を指す。
+
+## 絶対に守る理念
+- 「人間と AI が対話しながら世界を探究し、その過程を美しい映像作品にする」を維持する。
+- **Claude 公式 Web 画面を実際に使う**。独自チャット UI で置き換えない。公式画面の DOM 解析・非公式 API に依存しない（§4-2）。
+- Claude API 経由の解析（PHASE 5）は公式画面の対話とは**別系統**として扱い、混同・誤認させない。
+- 科学的事実と解釈を区別する（VERIFIED / THEORY / HYPOTHESIS / UNKNOWN / PHILOSOPHY / SPECULATION, §11）。
+- 生成映像・CG を実際の観測映像に見せない。出力には既定で「VISUALIZATION · CG表現」ラベルを出す。
+- 未実装機能を完成済みと表示・報告しない。UI では `NotYet` / `PhaseBadge` で正直に示す。
+
+## アーキテクチャの要点
+- `index.html` = 操作パネル、`output.html` = 映像出力（OBS ブラウザソース）。**出力側に操作 UI を描画しない**（§15）。
+- 番組状態は `server/index.ts`（ORIGIN RELAY, 127.0.0.1:4317）が保持・配信。リレー不在時は BroadcastChannel の LOCAL モードで継続（§16）。
+- 映像制御はすべて `SceneCommand`（`shared/scene.ts`, §8-4）。外部入力（AI 出力・手入力・保存データ）は必ず `parseSceneCommand()` を通す。
+- 状態遷移は純粋関数 `shared/state.ts#reduce` に集約し、リレーとローカルの両方で共有する。
+- 見た目の変換は `src/visual/looks.ts`（SceneCommand → Look）。描画は `CosmosEngine`（Three.js）、トランジション・テロップは GSAP。
+- `shared/` はブラウザと Node 双方から読むため依存ライブラリを持たない。TS は erasable syntax のみ（Node の type stripping で直接実行）。
+
+## コーディング規約
+- TypeScript strict。`npm run typecheck && npm test && npm run lint && npm run build` が通る状態でコミット。
+- 不要なライブラリを増やさない（§23-3）。追加時は DECISIONS.md に理由を書く。
+- UI 文字サイズは 1080p 基準（§5-4）。出力ステージは固定設計サイズで描画し等倍率で拡縮するので、px 指定がそのまま仕様値になる。
+- 色は `src/styles.css` の `@theme` トークン（void / deep / panel / ink / mute / accent / gold / line）を使う。過剰なネオン・グラデーション禁止（§5-1）。
+- アニメーションは上品に。`gsap.ticker.lagSmoothing(0)` 前提（負荷時も実時間で進む）。
+
+## セキュリティ（§17）
+- API キー・OBS パスワードはコードやブラウザ（localStorage）に保存しない。`.env`（Git 管理外）→ サーバー側のみで使用。
+- リレーは 127.0.0.1 のみで待ち受け、localhost 以外の Origin を拒否する。
+- 削除操作には確認を設ける。自動公開はしない。
+
+## ドキュメント更新
+機能追加・変更時は FEATURES.md / ROADMAP.md / CHANGELOG.md を更新。設計判断は DECISIONS.md、テスト結果は TESTING.md。

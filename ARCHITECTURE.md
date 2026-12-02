@@ -1,0 +1,85 @@
+# ARCHITECTURE — THE ORIGIN STUDIO
+
+## 全体像
+
+```
+┌──────────────────────── Windows 11 制作 PC ─────────────────────────┐
+│                                                                     │
+│  Chrome / Edge                         OBS Studio                   │
+│  ┌──────────────┐                     ┌──────────────────────────┐  │
+│  │ claude.ai    │── ウィンドウキャプチャ ─▶│ LEFT 806×1080            │  │
+│  │ (公式画面)    │                     │                          │  │
+│  └──────────────┘                     │ RIGHT 1114×1080          │  │
+│                                       │  ブラウザソース            │  │
+│  ┌──────────────┐                     │  output.html  ◀──┐       │  │
+│  │ 操作パネル     │                     └─────────────────│────────┘  │
+│  │ index.html   │                          録画 (PHASE 2: WebSocket 制御)
+│  └──────┬───────┘                                       │           │
+│         │ ws  take / overlay                    ws state │           │
+│         ▼                                               │           │
+│  ┌──────────────────────────────────────────────────────┴────────┐  │
+│  │ ORIGIN RELAY  (Node, 127.0.0.1:4317)                           │  │
+│  │  番組状態の保持・配信・永続化 (data/state.json)                    │  │
+│  │  将来: Claude API プロキシ / SQLite / FFmpeg ジョブ / OBS 制御      │  │
+│  └────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+## 5 システムとコードの対応
+
+| システム | 役割 | 現在のコード | 予定 |
+|---|---|---|---|
+| ORIGIN LIVE | 対話収録・OBS | `SettingsScreen`（OBS 手順）、`StudioScreen` の録画パネル（無効表示） | PHASE 2: `server/obs.ts`（obs-websocket-js） |
+| ORIGIN VISUAL | 映像 | `src/visual/*`（CosmosEngine, OutputStage, Overlay, looks） | PHASE 3: 素材レイヤー（動画/画像/3D）を Look の上に合成 |
+| ORIGIN DIRECTOR | 演出制御 | `shared/scene.ts`, `src/lib/presets.ts`, `DirectorScreen` | PHASE 4–5: キーワード/年表/図解、Claude API 提案 |
+| ORIGIN EDITOR | 編集・書き出し | `EditorScreen`（プレースホルダ） | PHASE 6: FFmpeg ジョブ（サーバー側） |
+| ORIGIN ARCHIVE | 記録 | `ArchiveScreen`（プレースホルダ） | PHASE 7: SQLite（§10-3 のスキーマ） |
+
+## ディレクトリ
+
+```
+index.html            操作パネル エントリ
+output.html           映像出力 エントリ（OBS ブラウザソース）
+shared/               ブラウザ・Node 共通（依存なし）
+  scene.ts            SceneCommand スキーマと検証 parseSceneCommand()
+  protocol.ts         リレーのメッセージ型
+  state.ts            純粋な状態遷移 reduce()
+server/index.ts       ORIGIN RELAY（ws）
+src/
+  App.tsx             シェル（ナビ・ステータス）
+  main.tsx            操作パネル起動
+  output-main.tsx     映像出力起動
+  styles.css          デザイントークン（§5）
+  components/ui.tsx   Panel / Button / StatusPill / NotYet など
+  lib/
+    studioBus.ts      リレー接続 + LOCAL フォールバック
+    settings.ts       設定（localStorage、秘密情報は保存しない）
+    presets.ts        EPISODE 001 シーンプリセット
+    router.ts         ハッシュルーター
+  screens/            STUDIO / LIBRARY / DIRECTOR / EDITOR / ARCHIVE / SETTINGS
+  visual/
+    CosmosEngine.ts   Three.js プロシージャル宇宙（星雲・星・中心光・粒子・グリッド・リング）
+    looks.ts          SceneCommand → Look 変換
+    OutputStage.tsx   固定設計サイズでの描画・トランジション（FADE/CROSSFADE/CUT/ZOOM/BLUR）
+    Overlay.tsx       テロップ・情報分類バッジ
+scripts/check-env.mjs 制作 PC 環境チェック
+tests/                Vitest（スキーマ・状態遷移・リレー結合）
+data/                 ローカルデータ（Git 管理外）
+```
+
+## データフロー（シーン切替）
+
+1. 操作パネルでシーンを選ぶ → `take(SceneCommand)` をリレーへ送信
+2. リレーが `reduce()` で検証・適用、revision を +1、全クライアントへ `state` を配信、`data/state.json` へ保存
+3. `output.html` が新しい revision を受信 → シーン部分が変わっていれば `transition` に従い Look を切替、テロップは独立してアニメーション
+4. 操作パネル内のプレビューも同じ `output.html`（`role=preview`）を iframe で表示するため、見た目は OBS 出力と一致する
+
+## 出力ステージの座標系
+
+出力は**固定の設計サイズ**（既定 1114×1080 = 1920×1080 の右 58%）で描画し、親要素に収まるよう等倍率でスケールする。
+OBS ではブラウザソースのサイズを設計サイズと一致させるので 1:1 で描画され、§5-4 の文字サイズ（px）がそのまま有効になる。
+
+## 将来の拡張ポイント
+- **素材レイヤー**: `OutputStage` に、Look（プロシージャル背景）の上へ動画/画像/3D モデルを重ねるレイヤーを追加。素材が欠損していても背景が残るため映像が途切れない。
+- **AI 提案**: Claude API はリレー（サーバー）側から呼ぶ。出力 JSON は `parseSceneCommand()` で検証し、ASSIST モードでは「提案キュー」に積んで人間が承認したものだけ `take`。
+- **LIVE WORLD (§18-1)**: `CosmosEngine` のカメラ・Look 補間を「世界の中を移動する」連続カメラパスへ拡張。
