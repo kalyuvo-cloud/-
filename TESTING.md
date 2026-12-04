@@ -8,6 +8,9 @@
 | `tests/live.test.ts` | Mock OBS に対して: パスワード認証で接続・状態取得、音声メーターの間引き、シーン自動構成（冪等・配置・キャンバス）、ソース表示/ミュート、録画 開始→シーンログ→一時停止/再開→停止とメタデータ保存、出力クライアントからの操作拒否、OBS 切断→自動再接続、パスワード誤りの検出 | FAILURE TEST（OBS 切断）/ STORAGE TEST（録画保存） |
 | `tests/recordings.test.ts` | シーン時刻がファイル内位置（一時停止を除く）になること、リレー再起動後の中断記録、起動前から続く録画への再接続 | STORAGE TEST |
 | `tests/assets.test.ts` | §7-3 フォルダ作成、走査（カテゴリー・種類）、ffprobe（解像度・長さ）、Range 配信と 416、サムネイル生成、CSRF 拒否（ヘッダーなし・外部 Origin）、.meta.json 保存と再走査後の保持、javascript: URL の拒否、公開可否、アップロード（パス操作の無害化・連番・不正カテゴリー/拡張子/空ファイル）、不正 ID、PNG ヘッダー解析、asset_id の検証 | STORAGE TEST（素材）/ FAILURE TEST（素材欠損） |
+| `tests/graphics.test.ts` | 図解の JSON / 行書式の解析、日本語の分類名、上限超過の切り詰めと警告、制御文字除去、組み込み図解すべての検証と往復変換、図解・CUE の状態遷移（take-cue の id 照合）、旧形式の状態の復元、シーンリストの正規化 | AI TEST（不正な出力）/ STORAGE TEST |
+| `tests/director.test.ts` | MANUAL は提案拒否、ASSIST は承認まで出さない、AUTO の猶予・人間の切替後の最短間隔・一時停止、出典必要の提案は保留、提案の失効、再起動後に AUTO を復元しない | AI TEST（暴走防止）/ FAILURE TEST |
+| `tests/director-relay.test.ts` | リレー経由: 図解・CUE→TAKE の配信、出力ページからの状態変更の拒否、提案 → 承認 → ON AIR、MANUAL での拒否通知、`/api/library` の CSRF 拒否・検証・rev 競合（409）・変更通知 | STORAGE TEST / セキュリティ |
 | `tests/relay.test.ts` | リレー起動 → control から take → output へ配信、不正メッセージで落ちない、`state.json` 保存、**再起動後の状態復元**、外部 Origin の拒否 | FAILURE TEST（アプリ再起動）/ STORAGE TEST |
 
 ## 実行結果
@@ -38,6 +41,16 @@
   - 出力: 画像（「VISUALIZATION · CG表現 / © クレジット」表示）、動画（ループ再生）、3D 銀河・地球・DNA
   - 存在しない素材 ID を ON AIR → 操作パネルに「素材が見つかりません — 背景映像のみで続行」、出力は止まらない
 - **未実施（Windows 実機が必要）**: OBS ブラウザソースでの 4K 動画素材の再生負荷、長時間ループ再生時のメモリ。
+
+### 2026-12-04 — PHASE 4（Linux クラウド環境）
+- `npm run typecheck` ✅ / `npm test` ✅ 60/60 / `npm run lint` ✅（既存と同種の警告のみ）/ `npm run build` ✅
+- **UI TEST（Playwright + ソフトウェア WebGL、リレー起動）** ✅ コンソールエラー 0
+  - 図解 4 種（年表・フロー・比較・キーワード）を STUDIO から表示 → `output.html`（1114×1080）でテロップと重ならず表示
+  - CUE → TAKE: キー `7` で CUE（CUE モニターに図解ごと表示）→ Enter で ON AIR。ボタンにフォーカスがあっても Enter で TAKE
+  - Ctrl+K で「DNA」→ シーン・キーワード表示の候補
+  - DIRECTOR: シーンリスト作成 → 現在の映像を追加、提案テスト送信 → STUDIO で承認 → ON AIR
+  - AUTO: カウントダウン表示 → 人間の切替から最短間隔（20 秒）経過後に自動 ON AIR
+- **未実施（Windows 実機が必要）**: OBS ブラウザソースで CUE モニターと本番出力を同時に動かしたときの GPU 負荷、長時間運用。
 
 ## 手動チェックリスト（Windows 実機）
 - [ ] `npm run check-env` がすべて ✔ / 想定どおりの ▲

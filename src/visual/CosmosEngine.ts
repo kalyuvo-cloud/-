@@ -158,6 +158,9 @@ export class CosmosEngine {
   private heroActive: HeroName = 'NONE'
   private heroTarget: HeroName = 'NONE'
   private heroAlpha = 0
+  /** 図解表示中は 3D オブジェクトを右へ寄せて控えめにする（図解の可読性を優先） */
+  private asideTarget = 0
+  private aside = 0
   private paused = false
 
   private host: HTMLElement
@@ -289,6 +292,11 @@ export class CosmosEngine {
     if (!p) this.lastFrame = performance.now()
   }
 
+  /** 図解レイヤーの表示状態を伝える */
+  setGraphicActive(on: boolean) {
+    this.asideTarget = on ? 1 : 0
+  }
+
   private hero(name: HeroName): Hero | undefined {
     if (name === 'NONE') return undefined
     let h = this.heroes.get(name)
@@ -316,9 +324,12 @@ export class CosmosEngine {
     } else if (this.heroActive !== 'NONE' && this.heroAlpha < 1) {
       this.heroAlpha = Math.min(1, this.heroAlpha + dt * 0.7)
     }
+    this.aside += (this.asideTarget - this.aside) * Math.min(1, dt * 1.6)
     const h = this.hero(this.heroActive)
     if (h) {
-      h.setAlpha(this.heroAlpha * this.heroAlpha * (3 - 2 * this.heroAlpha))
+      const a = this.aside * this.aside * (3 - 2 * this.aside)
+      h.group.position.x = 170 * a
+      h.setAlpha(this.heroAlpha * this.heroAlpha * (3 - 2 * this.heroAlpha) * (1 - 0.6 * a))
       h.update(dt, this.time, this.camera)
     }
   }

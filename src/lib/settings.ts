@@ -11,7 +11,8 @@ export interface Settings {
   outputHeight: number
   /** 左（Claude 画面）の比率。仕様既定 42% */
   leftRatio: number
-  directorMode: 'MANUAL' | 'ASSIST' | 'AUTO'
+  /** DIRECT: クリックで即 ON AIR / CUE: クリックで準備 → TAKE で ON AIR（操作者ごとの好みなので端末に保存） */
+  switchMode: 'DIRECT' | 'CUE'
   showSafeArea: boolean
   confirmBeforeStopRecording: boolean
 }
@@ -21,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   outputWidth: 1920,
   outputHeight: 1080,
   leftRatio: 0.42,
-  directorMode: 'ASSIST',
+  switchMode: 'DIRECT',
   showSafeArea: false,
   confirmBeforeStopRecording: true,
 }

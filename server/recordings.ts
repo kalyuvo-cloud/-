@@ -10,6 +10,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import type { RecordingEntry } from '../shared/obs.ts'
+import type { GraphicSpec } from '../shared/graphics.ts'
 import type { SceneCommand } from '../shared/scene.ts'
 
 const MAX_ENTRIES = 500
@@ -52,7 +53,7 @@ export class RecordingLog {
   }
 
   /** OBS 接続直後に呼ぶ。OBS の実際の録画状態とログを一致させる */
-  reconcile(obsRecording: boolean, scene: SceneCommand) {
+  reconcile(obsRecording: boolean, scene: SceneCommand, graphic: GraphicSpec | null = null) {
     if (this.current && !obsRecording) {
       this.current.status = 'interrupted'
       this.current.ended_at ??= new Date().toISOString()
@@ -61,11 +62,11 @@ export class RecordingLog {
       this.save()
     } else if (!this.current && obsRecording) {
       // リレー起動前から OBS が録画していた
-      this.start(undefined, scene, 'attached_to_running_recording')
+      this.start(undefined, scene, 'attached_to_running_recording', graphic)
     }
   }
 
-  start(outputPath: string | undefined, scene: SceneCommand, reason = 'start') {
+  start(outputPath: string | undefined, scene: SceneCommand, reason = 'start', graphic: GraphicSpec | null = null) {
     if (this.current) return
     this.startedAtMs = Date.now()
     this.pausedTotal = 0
@@ -81,6 +82,7 @@ export class RecordingLog {
     this.entries.unshift(this.current)
     if (this.entries.length > MAX_ENTRIES) this.entries.length = MAX_ENTRIES
     this.logScene(scene)
+    if (graphic) this.logGraphic(graphic)
   }
 
   event(type: string) {
@@ -104,6 +106,18 @@ export class RecordingLog {
       title: scene.overlay.visible ? scene.overlay.title : '',
       ...(scene.overlay.visible && scene.overlay.knowledge ? { knowledge: scene.overlay.knowledge } : {}),
       ...(scene.scene.asset_id ? { asset_id: scene.scene.asset_id } : {}),
+    })
+    this.save()
+  }
+
+  logGraphic(g: GraphicSpec | null) {
+    if (!this.current) return
+    this.current.graphics ??= []
+    this.current.graphics.push({
+      t_ms: this.fileTime(),
+      kind: g ? g.kind : 'OFF',
+      title: g?.title ?? '',
+      ...(g?.knowledge ? { knowledge: g.knowledge } : {}),
     })
     this.save()
   }

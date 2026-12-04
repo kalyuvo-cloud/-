@@ -124,5 +124,7 @@ export interface RecordingEntry {
   /** 録画中の映像切替ログ。t_ms は録画ファイル内の位置（一時停止中を除く）。PHASE 6 の編集で使う */
   scenes: { t_ms: number; subject: string; mode: string; title: string; knowledge?: string; asset_id?: string }[]
   events: { t_ms: number; type: string }[]
+  /** 図解の表示ログ（PHASE 4）。kind = 'OFF' は図解を消した時点 */
+  graphics?: { t_ms: number; kind: string; title: string; knowledge?: string }[]
   status: 'recording' | 'completed' | 'interrupted'
 }

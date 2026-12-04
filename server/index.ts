@@ -8,19 +8,23 @@
  * - 最後の状態を data/state.json に保存し、再起動後に復元する（§16 / §22 FAILURE TEST）
  * - OBS WebSocket へはここだけが接続する（パスワードは .env の OBS_WS_PASSWORD）
  * - 録画メタデータと録画中の映像切替ログを data/recordings.json に保存
+ * - ORIGIN DIRECTOR: 演出モード・提案キュー（data/director.json）、シーンリスト・保存図解（data/library.json）
  */
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { RELAY_DEFAULT_PORT, RELAY_PATH, type ClientMessage, type ClientRole, type ServerMessage, type StudioState } from '../shared/protocol.ts'
-import { initialState, isClientMessage, reduce } from '../shared/state.ts'
-import { parseSceneCommand } from '../shared/scene.ts'
+import { isClientMessage, reduce, restoreState } from '../shared/state.ts'
+import { graphicKey } from '../shared/graphics.ts'
+import { isDirectorAction, type Proposal } from '../shared/director.ts'
 import { isObsAction } from '../shared/obs.ts'
 import { ObsController } from './obs.ts'
 import { RecordingLog } from './recordings.ts'
 import { AssetLibrary } from './assets.ts'
 import { createAssetRoutes } from './http-assets.ts'
+import { Director, DirectorError } from './director.ts'
+import { createLibraryRoutes, LibraryStore } from './library.ts'
 
 const PORT = Number(process.env.ORIGIN_RELAY_PORT) || RELAY_DEFAULT_PORT
 const HOST = '127.0.0.1'
@@ -31,14 +35,13 @@ const OBS_ENABLED = process.env.OBS_WS_ENABLED !== '0'
 const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d)
 
 function loadState(): StudioState {
+  let saved: unknown
   try {
-    const saved = JSON.parse(readFileSync(STATE_FILE, 'utf8')) as Partial<StudioState>
-    const parsed = parseSceneCommand(saved.program)
-    if (parsed.ok) return { program: parsed.value, revision: Number(saved.revision) || 0, updatedAt: Date.now() }
+    saved = JSON.parse(readFileSync(STATE_FILE, 'utf8'))
   } catch {
     /* 初回起動 or 破損 → 初期状態 */
   }
-  return initialState()
+  return restoreState(saved)
 }
 
 let saveTimer: NodeJS.Timeout | undefined
@@ -76,14 +79,14 @@ const obs = new ObsController({
   onStatus: (s) => {
     if (s.connection === 'connected' && !reconciled) {
       reconciled = true
-      recordings.reconcile(s.recording.active, state.program)
+      recordings.reconcile(s.recording.active, state.program, state.graphic)
     }
     if (s.connection !== 'connected') reconciled = false
     broadcast({ type: 'obs', status: s }, 'control')
   },
   onMeters: (levels) => broadcast({ type: 'meters', levels }, 'control'),
   onRecordState: (e) => {
-    if (e.state === 'started') recordings.start(e.outputPath, state.program)
+    if (e.state === 'started') recordings.start(e.outputPath, state.program, 'start', state.graphic)
     else if (e.state === 'stopped') recordings.stop(e.outputPath)
     else recordings.event(e.state)
   },
@@ -106,10 +109,50 @@ const assetRoutes = createAssetRoutes(assets, {
   onChange: () => broadcast({ type: 'assets-changed' }),
 })
 
+// ───────────────────────── director / library ─────────────────────────
+
+/** 状態を進めて保存・録画ログ・配信する（人間の操作も AI 提案の実行も必ずここを通る） */
+function commit(next: StudioState) {
+  const prev = state
+  state = next
+  saveState(state)
+  const p = prev.program
+  const n = state.program
+  if (p !== n && (p.scene !== n.scene || p.visual !== n.visual || n.overlay.visible !== p.overlay.visible || n.overlay.title !== p.overlay.title)) {
+    recordings.logScene(n)
+  }
+  if (graphicKey(prev.graphic) !== graphicKey(state.graphic)) recordings.logGraphic(state.graphic)
+  broadcast({ type: 'state', state })
+}
+
+const director = new Director({
+  file: resolve(DATA_DIR, 'director.json'),
+  take: (p: Proposal) => {
+    const next = reduce(state, { type: 'take', command: p.command, ...(p.graphic !== undefined ? { graphic: p.graphic } : {}) })
+    if (next) commit(next)
+  },
+  onChange: (status) => broadcast({ type: 'director', status }, 'control'),
+  onNotice: (level, message) => broadcast({ type: 'notice', level, message }, 'control'),
+  autoGuard: (p) => {
+    if (p.command.source_required) return '出典の登録が必要なシーンです'
+    const id = p.command.scene.asset_id
+    if (id) {
+      const a = assets.get(id)
+      if (!a) return '素材が見つかりません'
+      if (!a.publishable) return '権利未確認（公開不可）の素材を使う提案です'
+    }
+    return null
+  },
+})
+
+const library = new LibraryStore(resolve(DATA_DIR, 'library.json'))
+const libraryRoutes = createLibraryRoutes(library, (rev) => broadcast({ type: 'library-changed', rev }, 'control'))
+
 // ───────────────────────── HTTP / WS ─────────────────────────
 
 const http = createServer(async (req, res) => {
   if (await assetRoutes(req, res)) return
+  if (await libraryRoutes(req, res)) return
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
     res.end(
@@ -188,6 +231,7 @@ wss.on('connection', (ws, req) => {
       if (role === 'control') {
         send(ws, { type: 'obs', status: obs.getStatus() })
         send(ws, { type: 'recordings', recordings: recordings.list().slice(0, 50) })
+        send(ws, { type: 'director', status: director.status() })
       }
       broadcast(peers())
       return
@@ -209,13 +253,22 @@ wss.on('connection', (ws, req) => {
       void handleObs(ws, msg)
       return
     }
+    if (roles.get(ws) !== 'control') return // 出力ページ（OBS）からの状態変更は受け付けない
+    if (msg.type === 'director') {
+      if (!isDirectorAction(msg.command)) return
+      try {
+        director.handle(msg.command)
+      } catch (e) {
+        if (!(e instanceof DirectorError)) console.warn('[director]', e)
+        send(ws, { type: 'notice', level: 'warn', message: `DIRECTOR: ${(e as Error).message}` })
+      }
+      return
+    }
     const next = reduce(state, msg)
     if (!next) return
-    const sceneChanged = msg.type === 'take' || next.program.overlay.visible !== state.program.overlay.visible || next.program.overlay.title !== state.program.overlay.title
-    state = next
-    saveState(state)
-    if (sceneChanged) recordings.logScene(state.program)
-    broadcast({ type: 'state', state })
+    // 人間が映像を切り替えた → AUTO はしばらく上書きしない
+    if (msg.type === 'take' || msg.type === 'take-cue') director.noteManualTake()
+    commit(next)
   })
   ws.on('close', () => {
     roles.delete(ws)
@@ -248,6 +301,7 @@ http.listen(PORT, HOST, () => {
 // 終了時は OBS の録画を止めない（録画は OBS 側で継続させ、データを守る）
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, () => {
+    director.dispose()
     void obs.stop().finally(() => process.exit(0))
     setTimeout(() => process.exit(0), 1000).unref()
   })

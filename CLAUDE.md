@@ -15,6 +15,9 @@
 - 番組状態は `server/index.ts`（ORIGIN RELAY, 127.0.0.1:4317）が保持・配信。リレー不在時は BroadcastChannel の LOCAL モードで継続（§16）。
 - 映像制御はすべて `SceneCommand`（`shared/scene.ts`, §8-4）。外部入力（AI 出力・手入力・保存データ）は必ず `parseSceneCommand()` を通す。
 - 状態遷移は純粋関数 `shared/state.ts#reduce` に集約し、リレーとローカルの両方で共有する。
+- 図解（キーワード / 年表 / フロー / 比較）はシーンと独立した `StudioState.graphic`。外部入力は `parseGraphic()` / `parseGraphicText()` を通す。年表の「等間隔」注記は消さない。
+- 演出モードと提案キューは `server/director.ts`。AI 提案（PHASE 5）は `director.propose(..., 'ai')` に渡すだけにし、AUTO の安全装置（猶予・最短間隔・出典必要/公開不可の保留・失効・再起動時に ASSIST へ戻す）を迂回しない。
+- 映像の切替はすべてリレーの `commit()` を通す（保存・録画ログ・配信を一貫させる）。出力ページ（role=output/preview）からの状態変更は受け付けない。
 - 見た目の変換は `src/visual/looks.ts`（SceneCommand → Look）。描画は `CosmosEngine`（Three.js）、トランジション・テロップは GSAP。
 - OBS にはリレーだけが接続する（`server/obs.ts`）。ブラウザは `obsCall()` で依頼する。リレーや UI の障害で OBS の録画を止めない。
 - OBS 連携の変更は `server/mock-obs.ts` と `tests/live.test.ts` で検証する（`npm run dev:mock` で UI 確認）。

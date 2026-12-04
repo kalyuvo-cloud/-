@@ -146,6 +146,8 @@ describe('ORIGIN LIVE — OBS 連携', () => {
 
     c.take('BIG_BANG', '宇宙の誕生')
     await c.until(() => (c.recordings[0]?.scenes.length ?? 0) >= 2)
+    c.ws.send(JSON.stringify({ type: 'graphic', graphic: { kind: 'TIMELINE', title: '宇宙の年表', items: ['約138億年前'] } }))
+    await c.until(() => (c.recordings[0]?.graphics?.length ?? 0) >= 1)
 
     await c.call({ action: 'pauseRecord' })
     await c.until(() => c.obs!.recording.paused)
@@ -168,6 +170,7 @@ describe('ORIGIN LIVE — OBS 連携', () => {
     expect(rec.duration_ms).toBeGreaterThan(1000)
     expect(rec.scenes.at(-1)).toMatchObject({ subject: 'BIG_BANG', title: '宇宙の誕生' })
     expect(rec.events.map((e) => e.type)).toEqual(['start', 'paused', 'resumed', 'stop'])
+    expect(rec.graphics?.[0]).toMatchObject({ kind: 'TIMELINE', title: '宇宙の年表' })
 
     const onDisk = JSON.parse(readFileSync(join(dataDir, 'recordings.json'), 'utf8')) as RecordingEntry[]
     expect(onDisk[0].recording_id).toBe(rec.recording_id)

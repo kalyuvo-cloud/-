@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.4.0] — 2026-12-04 — PHASE 4: ORIGIN DIRECTOR
+### Added
+- 図解レイヤー（`shared/graphics.ts`, `src/visual/GraphicView.tsx`）: キーワード / 年表 / フロー図 / 比較表。背景映像と独立、項目ごとの情報分類、出典表示、年表の「等間隔」注記、図解表示中は 3D オブジェクトを控えめに
+- 図解エディタ（行ベース書式・ライブプレビュー）、EP001 組み込み図解 6 種、図解の保存
+- シーンリスト（ランダウン）と保存図解: `/api/library`（`data/library.json`、rev による競合検出、X-Origin-Studio 必須）
+- CUE → TAKE: 状態に `cue` を追加、CUE モニター（`output.html?monitor=cue`）、Enter / Esc
+- ORIGIN DIRECTOR（`server/director.ts`）: 演出モードをリレーで管理、提案キュー、AUTO の安全装置、提案テスト画面
+- クイック検索（Ctrl+K）
+- 録画ログに図解イベント（`graphics`）を記録
+- テスト 21 件追加（計 60 件）
+### Changed
+- 演出モードを localStorage からリレー（`data/director.json`）へ移動。LOCAL モード時は MANUAL のみ
+- 出力ページ（role=output/preview）からの状態変更メッセージをリレーで拒否
+- 旧バージョンの `state.json` / localStorage の状態は `restoreState()` で自動移行
+
 ## [0.3.0] — 2026-12-04 — PHASE 3: ORIGIN VISUAL
 ### Added
 - 素材ライブラリ（`server/assets.ts`, `/api/assets`）: §7-3 フォルダ自動作成、走査、ffprobe、サムネイル、Range 配信、アップロード、`.meta.json` メタデータ

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { CommandPalette } from './components/CommandPalette.tsx'
 import { obsLabel, obsTone } from './components/LivePanels.tsx'
 import { cx, StatusPill } from './components/ui.tsx'
 import { navigate, useRoute, type Route } from './lib/router.ts'
@@ -33,6 +34,19 @@ export function App() {
   const settings = useSettings()
   const { connection, peers, obs, notices, dismiss } = useStudioBus('control', settings.relayUrl)
   const rec = obs.recording
+  const [palette, setPalette] = useState(false)
+
+  // Ctrl+K / ⌘K: クイック検索（どの画面からでも）
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <div className="flex h-full min-h-0">
@@ -66,6 +80,14 @@ export function App() {
             <span className="text-[12px] text-faint">EPISODE 001 ・ 何もないところから、すべては始まったのか？</span>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPalette(true)}
+              className="mr-2 flex items-center gap-3 rounded-full border border-line bg-deep/80 px-3.5 py-1.5 text-[12px] text-faint hover:border-[#3a4a63] hover:text-mute"
+              title="シーン・図解・素材をすぐ呼び出す"
+            >
+              検索
+              <kbd className="font-mono text-[10px]">Ctrl K</kbd>
+            </button>
             <StatusPill
               tone={connection === 'relay' ? 'ok' : connection === 'connecting' ? 'info' : 'warn'}
               label="RELAY"
@@ -105,6 +127,8 @@ export function App() {
         </header>
         <main className="min-h-0 flex-1 overflow-auto">{SCREENS[route]()}</main>
       </div>
+
+      {palette && <CommandPalette onClose={() => setPalette(false)} />}
 
       {/* Notices */}
       <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex w-[380px] flex-col gap-2" aria-live="polite">

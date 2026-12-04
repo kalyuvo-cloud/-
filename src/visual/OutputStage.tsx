@@ -6,6 +6,7 @@ import type { SceneCommand } from '../../shared/scene.ts'
 import { AssetLayer, type Prepared } from './AssetLayer.ts'
 import { CosmosEngine } from './CosmosEngine.ts'
 import { lookFor } from './looks.ts'
+import { GraphicLayer } from './GraphicView.tsx'
 import { Overlay } from './Overlay.tsx'
 
 // 負荷で一瞬フレームが落ちても演出の時間軸を実時間に保つ（GSAP 既定はラグ時に時間を引き延ばす）
@@ -206,6 +207,11 @@ export function OutputStage({ state, width, height, showCgLabel = true, onReport
     })()
   }, [state.revision, state.program])
 
+  const hasGraphic = state.graphic !== null
+  useEffect(() => {
+    engineRef.current?.setGraphicActive(hasGraphic)
+  }, [hasGraphic])
+
   return (
     <div ref={outerRef} className="relative h-full w-full overflow-hidden bg-[#04060c]">
       <div ref={stageRef} className="absolute left-1/2 top-1/2 origin-center overflow-hidden" style={{ width, height }}>
@@ -219,6 +225,7 @@ export function OutputStage({ state, width, height, showCgLabel = true, onReport
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/75 via-black/30 to-transparent opacity-0"
         />
         <div ref={veilRef} className="pointer-events-none absolute inset-0 bg-black opacity-0" />
+        <GraphicLayer graphic={state.graphic} />
         <Overlay overlay={state.program.overlay} />
         {showCgLabel && (
           <div className="pointer-events-none absolute bottom-7 right-9 text-right font-mono text-[14px] tracking-[0.25em] text-white/40 [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">

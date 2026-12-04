@@ -1,50 +1,108 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { KNOWLEDGE_CLASSES, KNOWLEDGE_LABEL_JA, type KnowledgeClass, type OverlaySpec, type SceneCommand } from '../../shared/scene.ts'
+import { GRAPHIC_KIND_LABEL, type GraphicSpec } from '../../shared/graphics.ts'
+import { newId } from '../../shared/director.ts'
+import { CueBar, DirectorPanel, GraphicsPanel, SwitchModeToggle, type GraphicEntry } from '../components/DirectorPanels.tsx'
 import { AudioPanel, ObsScenePanel, RecordPanel } from '../components/LivePanels.tsx'
-import { Button, cx, Field, inputCls, Panel, Segmented } from '../components/ui.tsx'
+import { Button, cx, Field, inputCls, Panel } from '../components/ui.tsx'
+import { BUILTIN_GRAPHICS } from '../lib/graphicPresets.ts'
+import { useDirectorLibrary } from '../lib/libraryApi.ts'
 import { PRESET_GROUPS } from '../lib/presets.ts'
 import { publishIssues, type Asset, ASSET_API, NATURE_LABEL } from '../../shared/assets.ts'
+import { navigate } from '../lib/router.ts'
 import { splitWidths, updateSettings, useSettings } from '../lib/settings.ts'
-import { useStudioBus } from '../lib/studioBus.ts'
+import { matches, useSwitcher, type Shot } from '../lib/switcher.ts'
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W']
 
-function sameScene(a: SceneCommand, b: SceneCommand) {
-  return (
-    a.scene.subject === b.scene.subject &&
-    a.scene.mode === b.scene.mode &&
-    a.overlay.title === b.overlay.title &&
-    a.visual.lighting === b.visual.lighting
-  )
+interface ShotItem extends Shot {
+  id: string
+  hint: string
+}
+interface ShotGroup {
+  id: string
+  label: string
+  items: ShotItem[]
+  /** ユーザーのシーンリスト（現在の映像を追加できる） */
+  rundownId?: string
 }
 
 export function StudioScreen() {
   const settings = useSettings()
-  const { state, take, setOverlay } = useStudioBus('control', settings.relayUrl)
+  const { state, setOverlay, setGraphic, fire, mode, takeCue, cue } = useSwitcher()
   const program = state.program
   const { left, right } = splitWidths(settings)
   const leftPct = settings.leftRatio * 100
-  const [groupId, setGroupId] = useState<(typeof PRESET_GROUPS)[number]['id']>('ep001')
-  const presets = PRESET_GROUPS.find((g) => g.id === groupId)!.presets
+  const { lib, update } = useDirectorLibrary()
+  const [groupId, setGroupId] = useState<string>('ep001')
+
+  const groups = useMemo<ShotGroup[]>(() => {
+    const builtin: ShotGroup[] = PRESET_GROUPS.map((g) => ({
+      id: g.id,
+      label: g.label,
+      items: g.presets.map((p) => ({ id: p.id, label: p.label, hint: p.hint, command: p.command })),
+    }))
+    const user: ShotGroup[] = (lib?.rundowns ?? []).map((r) => ({
+      id: r.id,
+      label: r.name,
+      rundownId: r.id,
+      items: r.items.map((it) => ({
+        id: it.id,
+        label: it.label,
+        hint: it.note || (it.graphic ? `＋図解: ${it.graphic.title || GRAPHIC_KIND_LABEL[it.graphic.kind]}` : it.command.scene.subject),
+        command: it.command,
+        ...(it.graphic !== undefined ? { graphic: it.graphic } : {}),
+      })),
+    }))
+    return [...builtin, ...user]
+  }, [lib])
+  const group = groups.find((g) => g.id === groupId) ?? groups[0]
+  const shots = group.items
+
+  const graphicEntries = useMemo<GraphicEntry[]>(
+    () => [
+      ...BUILTIN_GRAPHICS.map((g) => ({ ...g, builtin: true })),
+      ...(lib?.graphics ?? []).map((g) => ({ id: g.id, label: g.graphic.title, graphic: g.graphic })),
+    ],
+    [lib],
+  )
+
+  const addCurrentToRundown = (rundownId: string) =>
+    void update((d) => ({
+      ...d,
+      rundowns: d.rundowns.map((r) =>
+        r.id === rundownId
+          ? { ...r, items: [...r.items, { id: newId('item'), label: program.overlay.title || program.scene.subject, command: program, graphic: state.graphic }] }
+          : r,
+      ),
+    }))
 
   // keyboard shortcuts (§15)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return
+      if (t.closest('input, textarea, select, [contenteditable], [role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toUpperCase()
       const idx = KEYS.indexOf(k)
-      if (idx >= 0 && presets[idx]) {
+      if (idx >= 0 && shots[idx]) {
         e.preventDefault()
-        take(presets[idx].command)
+        fire(shots[idx])
       } else if (k === 'H') {
         e.preventDefault()
         setOverlay({ ...program.overlay, visible: !program.overlay.visible })
+      } else if (k === 'G') {
+        e.preventDefault()
+        setGraphic(null)
+      } else if (k === 'ENTER' && mode === 'CUE' && state.cue) {
+        e.preventDefault() // フォーカス中のボタンを押さずに TAKE する
+        takeCue()
+      } else if (k === 'ESCAPE' && mode === 'CUE' && state.cue) {
+        cue(null)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [take, setOverlay, program.overlay, presets])
+  }, [fire, setOverlay, setGraphic, takeCue, cue, program.overlay, shots, mode, state.cue])
 
   return (
     <div className="grid min-h-full grid-cols-[minmax(0,1fr)_360px] gap-5 p-5">
@@ -88,17 +146,35 @@ export function StudioScreen() {
           </div>
         </section>
 
-        <ScenePresets program={program} onTake={take} groupId={groupId} onGroup={setGroupId} />
+        {mode === 'CUE' && <CueBar />}
+
+        <ScenePresets
+          program={program}
+          graphic={state.graphic}
+          cueCommand={state.cue?.command ?? null}
+          onFire={fire}
+          groups={groups}
+          group={group}
+          onGroup={setGroupId}
+          onAddCurrent={group.rundownId ? () => addCurrentToRundown(group.rundownId!) : undefined}
+        />
+
+        <GraphicsPanel entries={graphicEntries} />
       </div>
 
       {/* ── Right rail ── */}
       <div className="flex flex-col gap-5">
         <RecordPanel />
+        <DirectorPanel />
+        <OverlayPanel key={state.revision} overlay={program.overlay} onApply={setOverlay} />
+        <NowPlaying
+          program={program}
+          graphic={state.graphic}
+          onClearGraphic={() => setGraphic(null)}
+          onClearAsset={() => fire({ label: '素材を外す', command: { ...program, scene: { ...program.scene, asset_id: undefined, transition: 'CROSSFADE' } } })}
+        />
         <ObsScenePanel />
         <AudioPanel />
-        <DirectorModePanel />
-        <OverlayPanel key={state.revision} overlay={program.overlay} onApply={setOverlay} />
-        <NowPlaying program={program} onClearAsset={() => take({ ...program, scene: { ...program.scene, asset_id: undefined, transition: 'CROSSFADE' } })} />
       </div>
     </div>
   )
@@ -138,73 +214,94 @@ function ClaudeCapturePlaceholder({ width, height }: { width: number; height: nu
 
 function ScenePresets({
   program,
-  onTake,
-  groupId,
+  graphic,
+  cueCommand,
+  onFire,
+  groups,
+  group,
   onGroup,
+  onAddCurrent,
 }: {
   program: SceneCommand
-  onTake: (c: SceneCommand) => void
-  groupId: (typeof PRESET_GROUPS)[number]['id']
-  onGroup: (g: (typeof PRESET_GROUPS)[number]['id']) => void
+  graphic: GraphicSpec | null
+  cueCommand: SceneCommand | null
+  onFire: (s: Shot) => void
+  groups: ShotGroup[]
+  group: ShotGroup
+  onGroup: (id: string) => void
+  onAddCurrent?: () => void
 }) {
-  const presets = PRESET_GROUPS.find((g) => g.id === groupId)!.presets
+  const s = useSettings()
   return (
     <Panel
       title="SCENES"
       right={
-        <div className="flex items-center gap-4">
-          <span className="text-[11.5px] text-faint">キー 1〜0, Q, W で即時切替 ・ H でテロップ</span>
-          <Segmented value={groupId} onChange={onGroup} options={PRESET_GROUPS.map((g) => ({ value: g.id, label: g.label }))} />
+        <div className="flex items-center gap-3">
+          <span className="hidden text-[11.5px] text-faint 2xl:inline">1〜0, Q, W で切替 ・ H テロップ ・ Ctrl+K 検索</span>
+          <SwitchModeToggle />
         </div>
       }
     >
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {groups.map((g) => (
+          <button
+            key={g.id}
+            onClick={() => onGroup(g.id)}
+            className={cx(
+              'rounded-md border px-2.5 py-1 text-[12px] transition-colors',
+              g.id === group.id ? 'border-accent/50 bg-accent/10 text-accent' : 'border-line text-faint hover:text-mute',
+            )}
+          >
+            {g.rundownId && <span className="mr-1 font-mono text-[10px] opacity-70">LIST</span>}
+            {g.label}
+          </button>
+        ))}
+        <button onClick={() => navigate('director')} className="rounded-md border border-dashed border-line px-2.5 py-1 text-[12px] text-faint hover:text-mute">
+          ＋ シーンリスト
+        </button>
+        {onAddCurrent && (
+          <Button className="ml-auto px-2.5 py-1 text-[12px]" onClick={onAddCurrent}>
+            現在の映像をこのリストに追加
+          </Button>
+        )}
+      </div>
+      {group.items.length === 0 && (
+        <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-[12.5px] text-faint">
+          このシーンリストは空です。映像を出してから「現在の映像をこのリストに追加」で登録できます。
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
-        {presets.map((p, i) => {
-          const live = sameScene(p.command, program)
+        {group.items.map((p, i) => {
+          const live = matches(p, program, graphic)
+          const cued = s.switchMode === 'CUE' && cueCommand !== null && matches(p, cueCommand, undefined)
           return (
             <button
               key={p.id}
-              onClick={() => onTake(p.command)}
+              onClick={() => onFire(p)}
               className={cx(
                 'group relative flex min-h-[92px] flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all duration-200',
                 live
                   ? 'border-live/70 bg-live/[0.07] shadow-[0_0_0_1px_rgba(255,90,95,0.25)]'
-                  : 'border-line bg-deep hover:-translate-y-px hover:border-[#3a4a63] hover:bg-panel-2',
+                  : cued
+                    ? 'border-accent/70 bg-accent/[0.07]'
+                    : 'border-line bg-deep hover:-translate-y-px hover:border-[#3a4a63] hover:bg-panel-2',
               )}
             >
               <div className="flex w-full items-center justify-between">
-                <span className="font-mono text-[10px] tracking-[0.16em] text-faint">{p.command.scene.mode}</span>
-                <kbd className="rounded border border-line px-1.5 font-mono text-[10px] text-faint">{KEYS[i]}</kbd>
+                <span className="font-mono text-[10px] tracking-[0.16em] text-faint">
+                  {p.command.scene.mode}
+                  {p.graphic && ' ＋図解'}
+                </span>
+                {KEYS[i] && <kbd className="rounded border border-line px-1.5 font-mono text-[10px] text-faint">{KEYS[i]}</kbd>}
               </div>
               <span className="mt-1.5 text-[14px] font-medium leading-snug">{p.label}</span>
-              <span className="mt-0.5 text-[11.5px] leading-snug text-faint">{p.hint}</span>
+              <span className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-faint">{p.hint}</span>
               {live && <span className="absolute bottom-2 right-2.5 font-mono text-[9.5px] tracking-[0.2em] text-live">ON AIR</span>}
+              {!live && cued && <span className="absolute bottom-2 right-2.5 font-mono text-[9.5px] tracking-[0.2em] text-accent">CUE</span>}
             </button>
           )
         })}
       </div>
-    </Panel>
-  )
-}
-
-function DirectorModePanel() {
-  const s = useSettings()
-  return (
-    <Panel title="DIRECTOR MODE">
-      <Segmented
-        value={s.directorMode}
-        onChange={(v) => updateSettings({ directorMode: v })}
-        options={[
-          { value: 'MANUAL', label: 'MANUAL' },
-          { value: 'ASSIST', label: 'ASSIST' },
-          { value: 'AUTO', label: 'AUTO', disabled: true, title: 'AUTO は PHASE 5（Claude API 連携）以降' },
-        ]}
-      />
-      <p className="mt-2.5 text-[12px] leading-relaxed text-faint">
-        {s.directorMode === 'ASSIST'
-          ? 'ASSIST: AI が映像を提案し、人間が承認して切り替えます。AI 提案は PHASE 5 で有効になります。現在は手動選択のみ。'
-          : 'MANUAL: すべての映像を人間が選択します。'}
-      </p>
     </Panel>
   )
 }
@@ -272,7 +369,17 @@ function useAssetInfo(id: string | undefined) {
   return id && a?.id === id ? a : null
 }
 
-function NowPlaying({ program, onClearAsset }: { program: SceneCommand; onClearAsset: () => void }) {
+function NowPlaying({
+  program,
+  graphic,
+  onClearAsset,
+  onClearGraphic,
+}: {
+  program: SceneCommand
+  graphic: GraphicSpec | null
+  onClearAsset: () => void
+  onClearGraphic: () => void
+}) {
   const asset = useAssetInfo(program.scene.asset_id)
   const rows: [string, string][] = [
     ['MODE', program.scene.mode],
@@ -309,6 +416,16 @@ function NowPlaying({ program, onClearAsset }: { program: SceneCommand; onClearA
           {asset && !asset.publishable && (
             <div className="mt-1 text-[11px] text-warn">公開不可: {publishIssues(asset).join('・')}</div>
           )}
+        </div>
+      )}
+      {graphic && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-gold/30 bg-gold/[0.04] px-3 py-2 text-[12px]">
+          <span className="truncate text-mute">
+            図解: {GRAPHIC_KIND_LABEL[graphic.kind]} {graphic.title && `「${graphic.title}」`}
+          </span>
+          <button onClick={onClearGraphic} className="shrink-0 text-[11px] text-gold hover:underline">
+            消す
+          </button>
         </div>
       )}
       {program.source_required && (

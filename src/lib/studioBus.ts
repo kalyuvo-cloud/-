@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react'
 import type { ClientMessage, ClientRole, ServerMessage, StudioState } from '../../shared/protocol.ts'
 import { initialObsStatus, type MeterLevels, type ObsAction, type ObsStatus, type RecordingEntry } from '../../shared/obs.ts'
 import type { OverlaySpec, SceneCommand } from '../../shared/scene.ts'
-import { initialState, reduce } from '../../shared/state.ts'
+import type { GraphicSpec } from '../../shared/graphics.ts'
+import { newId, type Cue, type DirectorAction, type DirectorStatus } from '../../shared/director.ts'
+import { reduce, restoreState } from '../../shared/state.ts'
 
 /**
  * StudioBus — 番組状態の同期
@@ -28,6 +30,8 @@ export interface BusSnapshot {
   obs: ObsStatus
   recordings: RecordingEntry[]
   notices: Notice[]
+  /** 演出モード・提案キュー（リレー接続時のみ。LOCAL モードでは null = MANUAL 扱い） */
+  director: DirectorStatus | null
 }
 
 export interface ObsResult {
@@ -42,11 +46,11 @@ const CHANNEL = 'origin-studio'
 function loadLocal(): StudioState {
   try {
     const raw = localStorage.getItem(LS_KEY)
-    if (raw) return JSON.parse(raw) as StudioState
+    if (raw) return restoreState(JSON.parse(raw))
   } catch {
     /* ignore */
   }
-  return initialState()
+  return restoreState(null)
 }
 
 class StudioBus {
@@ -71,6 +75,7 @@ class StudioBus {
       obs: initialObsStatus(),
       recordings: [],
       notices: [],
+      director: null,
     }
     this.channel?.addEventListener('message', (e: MessageEvent<StudioState>) => {
       // LOCAL モード時のみ BroadcastChannel の状態を採用（リレー接続中はリレーが正）
@@ -131,6 +136,12 @@ class StudioBus {
         case 'assets-changed':
           this.assetListeners.forEach((l) => l())
           break
+        case 'director':
+          this.set({ director: msg.status })
+          break
+        case 'library-changed':
+          this.libraryListeners.forEach((l) => l(msg.rev))
+          break
         case 'obs-result': {
           const p = this.pending.get(msg.requestId)
           if (p) {
@@ -155,13 +166,14 @@ class StudioBus {
       p.resolve({ ok: false, error: 'リレーとの接続が切れました' })
       this.pending.delete(id)
     }
-    this.set({ connection: 'local', peers: { control: 0, output: 0, preview: 0 }, obs: initialObsStatus() })
+    this.set({ connection: 'local', peers: { control: 0, output: 0, preview: 0 }, obs: initialObsStatus(), director: null })
     const delay = Math.min(15000, 1000 * 2 ** this.retry++)
     this.retryTimer = setTimeout(() => this.open(), delay)
   }
 
   private acceptState(s: StudioState, authoritative = false) {
     if (!s || typeof s !== 'object' || !s.program) return
+    if (s.graphic === undefined || s.cue === undefined) s = restoreState(s) // 旧バージョンの保存データ
     if (!authoritative && s.revision <= this.snapshot.state.revision && s.updatedAt <= this.snapshot.state.updatedAt) return
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(s))
@@ -172,6 +184,11 @@ class StudioBus {
   }
 
   dispatch(msg: ClientMessage) {
+    if (msg.type === 'director') {
+      if (this.isRelay()) this.ws!.send(JSON.stringify(msg))
+      else this.notify('warn', '演出モード・提案キューはリレー接続時のみ使えます（LOCAL モードは MANUAL）')
+      return
+    }
     if (msg.type === 'report') {
       if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg))
       else console.warn('[output]', msg.message)
@@ -188,8 +205,38 @@ class StudioBus {
     this.channel?.postMessage(next)
   }
 
-  take(command: SceneCommand) {
-    this.dispatch({ type: 'take', command })
+  private isRelay() {
+    return this.snapshot.connection === 'relay' && this.ws?.readyState === WebSocket.OPEN
+  }
+
+  take(command: SceneCommand, graphic?: GraphicSpec | null) {
+    this.dispatch({ type: 'take', command, ...(graphic !== undefined ? { graphic } : {}) })
+  }
+
+  setGraphic(graphic: GraphicSpec | null) {
+    this.dispatch({ type: 'graphic', graphic })
+  }
+
+  cue(c: Omit<Cue, 'id'> | null) {
+    this.dispatch({ type: 'cue', cue: c ? { ...c, id: newId('cue') } : null })
+  }
+
+  takeCue() {
+    const c = this.snapshot.state.cue
+    if (c) this.dispatch({ type: 'take-cue', id: c.id })
+  }
+
+  director(command: DirectorAction) {
+    this.dispatch({ type: 'director', command })
+  }
+
+  private libraryListeners = new Set<(rev: number) => void>()
+  /** シーンリスト・保存図解が（別の操作パネルで）更新されたら呼ばれる */
+  onLibraryChanged = (cb: (rev: number) => void) => {
+    this.libraryListeners.add(cb)
+    return () => {
+      this.libraryListeners.delete(cb)
+    }
   }
 
   setOverlay(overlay: OverlaySpec) {
@@ -268,7 +315,11 @@ export function useStudioBus(role: ClientRole, url: string) {
   const snap = useSyncExternalStore(b.subscribe, b.getSnapshot)
   return {
     ...snap,
-    take: (c: SceneCommand) => b.take(c),
+    take: (c: SceneCommand, graphic?: GraphicSpec | null) => b.take(c, graphic),
+    setGraphic: (g: GraphicSpec | null) => b.setGraphic(g),
+    cue: (c: Omit<Cue, 'id'> | null) => b.cue(c),
+    takeCue: () => b.takeCue(),
+    directorCall: (c: DirectorAction) => b.director(c),
     setOverlay: (o: OverlaySpec) => b.setOverlay(o),
     obsCall: (c: ObsAction) => b.obs(c),
     notify: (level: Notice['level'], message: string) => b.notify(level, message),
