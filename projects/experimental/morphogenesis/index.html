@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MORPHOGENESIS — letters that grow</title>
+  <meta name="description" content="An interactive reaction–diffusion piece: a title that grows into living Turing patterns, and a brush that inoculates the page." />
+  <meta name="theme-color" content="#ebe5d9" />
+</head>
+<body>
+  <canvas id="dish" role="img" aria-label="A living pattern growing from the word Morphogenesis. Draw on it to add new growth."></canvas>
+
+  <header class="label label--tl">
+    <h1>Morphogenesis</h1>
+    <p>Specimen Nº 05 · Gray‑Scott reaction‑diffusion</p>
+  </header>
+
+  <section class="label label--tr" aria-label="Species">
+    <p class="label__k">Species</p>
+    <ol class="species" id="species">
+      <li><button type="button" data-s="0" aria-pressed="true"><kbd>1</kbd> Coral</button></li>
+      <li><button type="button" data-s="1" aria-pressed="false"><kbd>2</kbd> Labyrinth</button></li>
+      <li><button type="button" data-s="2" aria-pressed="false"><kbd>3</kbd> Mitosis</button></li>
+      <li><button type="button" data-s="3" aria-pressed="false"><kbd>4</kbd> Fingerprint</button></li>
+    </ol>
+  </section>
+
+  <footer class="label label--bl">
+    <p><span class="pointer-only">Draw to inoculate</span><span class="touch-only">Touch to inoculate</span><span class="k"> · <kbd>←↑→↓</kbd> + <kbd>Enter</kbd> seed · <kbd>Space</kbd> pause · <kbd>R</kbd><kbd>R</kbd> reset · <kbd>S</kbd> save</span></p>
+    <p class="actions"><button type="button" id="pause">Pause</button> <button type="button" id="reset">Reset</button> <button type="button" id="save">Save image</button></p>
+  </footer>
+
+  <p class="label label--br" aria-hidden="true"><span class="label__k">Iterations</span> <span id="gen">0</span></p>
+  <div class="reticle" id="reticle" aria-hidden="true" hidden></div>
+  <p class="visually-hidden" aria-live="polite" id="status"></p>
+
+  <div class="fallback" id="fallback" hidden>
+    <p>This specimen needs WebGL2 with floating-point render targets. Try a recent desktop browser.</p>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

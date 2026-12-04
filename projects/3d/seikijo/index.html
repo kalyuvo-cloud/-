@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>静軌城 Seiki-jō — The Castle of the Still Orbit</title>
+  <meta name="description" content="An interactive 3D piece: a Japanese castle, torn from the earth with its island, slowly orbiting in silent space." />
+  <meta name="theme-color" content="#05070d" />
+</head>
+<body>
+  <canvas id="scene" role="img" aria-label="A Japanese castle with white walls and dark curved roofs stands on a floating island of rock. A ring of stone fragments orbits it, and a vast planet curves below. Drag or use the arrow keys to look around."></canvas>
+
+  <header class="title">
+    <h1><span class="title__jp" lang="ja">静軌城</span><span class="title__en">Seiki-jō<br /><em>The Castle of the Still Orbit</em></span></h1>
+  </header>
+
+  <footer class="hud">
+    <p class="hud__hint"><span class="pointer-only">Drag to orbit · Scroll to approach</span><span class="touch-only">Drag to orbit · Pinch to approach</span><span class="keys"> · Arrow keys look around</span></p>
+    <button type="button" id="lanterns" class="lanterns" aria-pressed="true"><span class="lanterns__dot" aria-hidden="true"></span><span lang="ja">灯</span> Lanterns <kbd>L</kbd></button>
+  </footer>
+
+  <div class="veil" id="veil" aria-hidden="true"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
