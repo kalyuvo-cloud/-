@@ -8,7 +8,7 @@
 - 右 58%: **ORIGIN VISUAL**（会話に合わせて変化する映像）
 - 両方を OBS で同時収録し、ドキュメンタリー **THE ORIGIN** を制作する
 
-> 現在の状態: **PHASE 2 (ORIGIN LIVE) 完了** — Windows 実機での OBS 検証待ち。詳細は [ROADMAP.md](ROADMAP.md) / [FEATURES.md](FEATURES.md)。
+> 現在の状態: **PHASE 3 (ORIGIN VISUAL) 完了** — PHASE 2 の Windows 実機での OBS 検証待ち。詳細は [ROADMAP.md](ROADMAP.md) / [FEATURES.md](FEATURES.md)。
 
 ---
 
@@ -64,7 +64,8 @@ npm run dev
 
 ## 使い方
 
-- **STUDIO**: 録画 開始/一時停止/再開/停止（タイムコード・空き容量表示）、OBS シーン切替、ソース表示切替、音声メーターとミュート。シーンボタン（または `1`〜`0`, `Q`, `W` キー）で映像を即時切替。`H` でテロップ表示切替。テロップ編集・情報分類（VERIFIED / THEORY / …）の表示。
+- **STUDIO**: 録画 開始/一時停止/再開/停止（タイムコード・空き容量表示）、OBS シーン切替、ソース表示切替、音声メーターとミュート。シーンボタン（または `1`〜`0`, `Q`, `W` キー）で映像を即時切替。EPISODE 001 と GENERAL（銀河・地球・DNA などの 3D）の 2 グループ。`H` でテロップ表示切替。テロップ編集・情報分類（VERIFIED / THEORY / …）の表示。
+- **VISUAL LIBRARY**: `ASSETS/` の画像・動画を検索・プレビュー。ドラッグ＆ドロップで追加。タイトル・タグ・出典・クレジット・ライセンス・商用利用・**素材の性質**（観測データ / 実写 / シミュレーション / CG / AI生成）を記録し、「映像に表示」でワンクリックで ON AIR。権利が未確認の素材は「公開不可」と表示（詳しくは [ASSETS/README.md](ASSETS/README.md)）
 - **DIRECTOR**: 映像制御 JSON（§8-4）を直接入力・検証して ON AIR。
 - **ARCHIVE**: 録画履歴。各録画の中で「何分何秒にどのシーン/テロップを出したか」を記録（`data/recordings.json`）。
 - **SETTINGS**: 出力解像度・左右比率・OBS 接続状態・OBS シーン自動構成。

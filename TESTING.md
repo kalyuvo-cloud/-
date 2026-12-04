@@ -7,6 +7,7 @@
 | `tests/scene.test.ts` | 仕様例 JSON の受理、```json フェンス、不正 JSON、scene 欠如、不明 enum のフォールバック、duration/subject の正規化、情報分類の検証、reduce の状態遷移 | AI TEST（不正な JSON / 情報分類） |
 | `tests/live.test.ts` | Mock OBS に対して: パスワード認証で接続・状態取得、音声メーターの間引き、シーン自動構成（冪等・配置・キャンバス）、ソース表示/ミュート、録画 開始→シーンログ→一時停止/再開→停止とメタデータ保存、出力クライアントからの操作拒否、OBS 切断→自動再接続、パスワード誤りの検出 | FAILURE TEST（OBS 切断）/ STORAGE TEST（録画保存） |
 | `tests/recordings.test.ts` | シーン時刻がファイル内位置（一時停止を除く）になること、リレー再起動後の中断記録、起動前から続く録画への再接続 | STORAGE TEST |
+| `tests/assets.test.ts` | §7-3 フォルダ作成、走査（カテゴリー・種類）、ffprobe（解像度・長さ）、Range 配信と 416、サムネイル生成、CSRF 拒否（ヘッダーなし・外部 Origin）、.meta.json 保存と再走査後の保持、javascript: URL の拒否、公開可否、アップロード（パス操作の無害化・連番・不正カテゴリー/拡張子/空ファイル）、不正 ID、PNG ヘッダー解析、asset_id の検証 | STORAGE TEST（素材）/ FAILURE TEST（素材欠損） |
 | `tests/relay.test.ts` | リレー起動 → control から take → output へ配信、不正メッセージで落ちない、`state.json` 保存、**再起動後の状態復元**、外部 Origin の拒否 | FAILURE TEST（アプリ再起動）/ STORAGE TEST |
 
 ## 実行結果
@@ -30,6 +31,14 @@
   - ARCHIVE に録画とシーンログ（00:00:02 BIG_BANG / 00:00:04 TIME）が表示される
 - **未実施（Windows 実機が必要）**: 実 OBS 31 との接続、ウィンドウキャプチャ、実録画ファイル、長時間録画。
 
+### 2026-12-04 — PHASE 3（Linux クラウド環境）
+- `npm run typecheck` ✅ / `npm test` ✅ 39/39 / `npm run lint` ✅ / `npm run build` ✅
+- **UI / VIDEO TEST（Playwright + ソフトウェア WebGL、FFmpeg で生成したテスト素材）** ✅
+  - VISUAL LIBRARY: カテゴリー件数、サムネイル、メタデータ編集・保存 →「公開可」に変わる、ON AIR
+  - 出力: 画像（「VISUALIZATION · CG表現 / © クレジット」表示）、動画（ループ再生）、3D 銀河・地球・DNA
+  - 存在しない素材 ID を ON AIR → 操作パネルに「素材が見つかりません — 背景映像のみで続行」、出力は止まらない
+- **未実施（Windows 実機が必要）**: OBS ブラウザソースでの 4K 動画素材の再生負荷、長時間ループ再生時のメモリ。
+
 ## 手動チェックリスト（Windows 実機）
 - [ ] `npm run check-env` がすべて ✔ / 想定どおりの ▲
 - [ ] OBS ブラウザソース 1114×1080 で `output.html` が 1:1・30fps で表示される
@@ -44,3 +53,6 @@
 - [ ] 録画中に OBS を閉じる → 通知が出てアプリは止まらない。OBS 再起動で自動再接続
 - [ ] 録画中に `npm run dev` を止める → OBS の録画は継続している。再起動後 ARCHIVE で「録画中」に再接続される
 - [ ] 音声メーターがマイクの声に反応する
+- [ ] 1080p / 4K の H.264 MP4 素材を ON AIR → OBS で滑らかに再生（OBS の統計でフレーム落ちなし）
+- [ ] 素材の表示中に OBS のブラウザソースを「更新」→ 同じ素材が復元される
+- [ ] ASSETS のファイルを削除してから ON AIR → 通知が出て背景映像に戻る

@@ -25,6 +25,8 @@ export type ClientMessage =
   | { type: 'take'; command: SceneCommand }
   | { type: 'overlay'; overlay: SceneCommand['overlay'] }
   | { type: 'obs'; requestId: string; command: ObsAction }
+  /** 映像出力からの障害報告（素材の読み込み失敗など）。操作パネルに通知される */
+  | { type: 'report'; level: 'warn' | 'error'; message: string }
 
 export type ServerMessage =
   | { type: 'state'; state: StudioState }
@@ -34,3 +36,4 @@ export type ServerMessage =
   | { type: 'meters'; levels: MeterLevels }
   | { type: 'recordings'; recordings: RecordingEntry[] }
   | { type: 'notice'; level: 'info' | 'warn' | 'error'; message: string }
+  | { type: 'assets-changed' }

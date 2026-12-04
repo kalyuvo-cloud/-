@@ -22,7 +22,7 @@ let dataDir: string
 function startRelay(env: Record<string, string>) {
   return new Promise<ChildProcess>((resolve, reject) => {
     const p = spawn(process.execPath, ['server/index.ts'], {
-      env: { ...process.env, ORIGIN_RELAY_PORT: String(RELAY_PORT), ORIGIN_DATA_DIR: dataDir, ...env },
+      env: { ...process.env, ORIGIN_RELAY_PORT: String(RELAY_PORT), ORIGIN_DATA_DIR: dataDir, ORIGIN_ASSETS_DIR: join(dataDir, 'ASSETS'), ...env },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     p.stdout!.on('data', (d) => String(d).includes('ORIGIN RELAY') && resolve(p))

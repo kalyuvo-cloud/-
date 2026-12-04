@@ -18,6 +18,10 @@
 - 見た目の変換は `src/visual/looks.ts`（SceneCommand → Look）。描画は `CosmosEngine`（Three.js）、トランジション・テロップは GSAP。
 - OBS にはリレーだけが接続する（`server/obs.ts`）。ブラウザは `obsCall()` で依頼する。リレーや UI の障害で OBS の録画を止めない。
 - OBS 連携の変更は `server/mock-obs.ts` と `tests/live.test.ts` で検証する（`npm run dev:mock` で UI 確認）。
+- 素材は `ASSETS/`（Git 管理外）、メタデータは素材の隣の `.meta.json`。素材の性質（nature）で出力ラベルが決まる。未設定を観測扱いしない。
+- 権利未確認の素材は「公開不可」。収録は止めず警告し、公開前（書き出し）でブロックする。
+- 素材 API の書き込みは `X-Origin-Studio: 1` ヘッダー必須。UI から素材ファイルを削除しない。
+- テストでリレーを起動するときは `ORIGIN_ASSETS_DIR` / `ORIGIN_DATA_DIR` を一時ディレクトリにする。
 - `shared/` はブラウザと Node 双方から読むため依存ライブラリを持たない。TS は erasable syntax のみ（Node の type stripping で直接実行）。
 
 ## コーディング規約

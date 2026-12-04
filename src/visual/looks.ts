@@ -1,4 +1,5 @@
 import type { Lighting, SceneCommand, VisualMode } from '../../shared/scene.ts'
+import type { HeroName } from './heroes.ts'
 
 /**
  * Look = プロシージャル映像エンジンへ渡すパラメータ一式。
@@ -19,6 +20,8 @@ export interface Look {
   rings: number
   /** 全体の時間進行速度 */
   speed: number
+  /** 主役の 3D オブジェクト */
+  hero: HeroName
 }
 
 const hex = (h: string): [number, number, number] => {
@@ -35,7 +38,7 @@ const PALETTES: Record<Lighting, Pick<Look, 'bgTop' | 'bgBottom' | 'nebulaA' | '
   MONOCHROME: { bgTop: hex('#070707'), bgBottom: hex('#111111'), nebulaA: hex('#3a3a3a'), nebulaB: hex('#1f1f24'), coreColor: hex('#ffffff') },
 }
 
-const MODE_BASE: Record<VisualMode, Omit<Look, keyof (typeof PALETTES)['DARK_COSMIC']>> = {
+const MODE_BASE: Record<VisualMode, Omit<Look, keyof (typeof PALETTES)['DARK_COSMIC'] | 'hero'>> = {
   CINEMATIC: { nebula: 0.85, stars: 1, core: 0, dust: 0.6, grid: 0, rings: 0, speed: 1 },
   SCIENCE: { nebula: 0.35, stars: 0.7, core: 0, dust: 0.4, grid: 0, rings: 0.8, speed: 1 },
   PHILOSOPHY: { nebula: 0.55, stars: 0.35, core: 0.25, dust: 1, grid: 0, rings: 0, speed: 0.55 },
@@ -55,10 +58,17 @@ const SUBJECT_TWEAKS: Record<string, Partial<Look>> = {
   SPACETIME: { rings: 0.4, grid: 0.55, nebula: 0.3 },
   TIME: { core: 0.2, dust: 0.9, speed: 0.4 },
   OPEN_QUESTION: { nebula: 0.3, stars: 0.5, core: 0.15, speed: 0.4 },
+  // 3D オブジェクト
+  GALAXY: { hero: 'GALAXY', nebula: 0.35, stars: 0.8, core: 0, dust: 0.3, rings: 0, grid: 0 },
+  MILKY_WAY: { hero: 'GALAXY', nebula: 0.35, stars: 0.8, core: 0, dust: 0.3, rings: 0, grid: 0 },
+  PLANET: { hero: 'PLANET', nebula: 0.25, stars: 0.7, core: 0, dust: 0.15, rings: 0, grid: 0 },
+  EARTH: { hero: 'PLANET', nebula: 0.25, stars: 0.7, core: 0, dust: 0.15, rings: 0, grid: 0 },
+  EARLY_EARTH: { hero: 'PLANET', nebula: 0.3, stars: 0.6, core: 0.1, dust: 0.3, rings: 0, grid: 0 },
+  DNA: { hero: 'DNA', nebula: 0.3, stars: 0.25, core: 0, dust: 0.5, rings: 0, grid: 0, speed: 0.8 },
 }
 
 export function lookFor(cmd: SceneCommand): Look {
-  const base = { ...PALETTES[cmd.visual.lighting], ...MODE_BASE[cmd.scene.mode] }
+  const base: Look = { ...PALETTES[cmd.visual.lighting], ...MODE_BASE[cmd.scene.mode], hero: 'NONE' }
   const tweak = SUBJECT_TWEAKS[cmd.scene.subject] ?? {}
   const look: Look = { ...base, ...tweak }
   if (!cmd.visual.particles) look.dust = 0

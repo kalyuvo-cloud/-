@@ -19,6 +19,8 @@ import { parseSceneCommand } from '../shared/scene.ts'
 import { isObsAction } from '../shared/obs.ts'
 import { ObsController } from './obs.ts'
 import { RecordingLog } from './recordings.ts'
+import { AssetLibrary } from './assets.ts'
+import { createAssetRoutes } from './http-assets.ts'
 
 const PORT = Number(process.env.ORIGIN_RELAY_PORT) || RELAY_DEFAULT_PORT
 const HOST = '127.0.0.1'
@@ -56,6 +58,7 @@ function saveState(s: StudioState) {
 
 let state = loadState()
 const roles = new Map<WebSocket, ClientRole>()
+const recentReports = new Map<string, number>()
 
 // ───────────────────────── OBS / recordings ─────────────────────────
 
@@ -90,9 +93,23 @@ const obs = new ObsController({
   },
 })
 
+// ───────────────────────── assets ─────────────────────────
+
+const assets = new AssetLibrary(process.env.ORIGIN_ASSETS_DIR ?? 'ASSETS', DATA_DIR)
+try {
+  assets.ensureStructure()
+} catch (e) {
+  console.warn('[relay] ASSETS フォルダを作成できません:', (e as Error).message)
+}
+const assetRoutes = createAssetRoutes(assets, {
+  maxUploadBytes: num(process.env.ORIGIN_MAX_UPLOAD_GB, 8) * 1024 ** 3,
+  onChange: () => broadcast({ type: 'assets-changed' }),
+})
+
 // ───────────────────────── HTTP / WS ─────────────────────────
 
-const http = createServer((req, res) => {
+const http = createServer(async (req, res) => {
+  if (await assetRoutes(req, res)) return
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
     res.end(
@@ -175,6 +192,18 @@ wss.on('connection', (ws, req) => {
       broadcast(peers())
       return
     }
+    if (msg.type === 'report') {
+      const level = msg.level === 'error' ? 'error' : 'warn'
+      const message = `映像出力: ${String(msg.message).slice(0, 300)}`
+      // プレビューと OBS 出力の両方から同じ報告が来るので短時間の重複は 1 回にまとめる
+      const now = Date.now()
+      if (recentReports.get(message)! > now - 5000) return
+      recentReports.set(message, now)
+      if (recentReports.size > 50) recentReports.clear()
+      console.warn(`[output] ${message}`)
+      broadcast({ type: 'notice', level, message }, 'control')
+      return
+    }
     if (msg.type === 'obs') {
       if (roles.get(ws) !== 'control') return // 出力ページからの操作は受け付けない
       void handleObs(ws, msg)
@@ -205,6 +234,9 @@ http.on('error', (e: NodeJS.ErrnoException) => {
 
 http.listen(PORT, HOST, () => {
   console.log(`[relay] ORIGIN RELAY  ws://${HOST}:${PORT}${RELAY_PATH}  (revision ${state.revision})`)
+  void assets.scan().then((list) =>
+    console.log(`[relay] ASSETS ${assets.root} — ${list.length} 件${assets.ffprobe ? '' : '（ffprobe なし: 動画の長さは取得できません）'}`),
+  )
   if (OBS_ENABLED) {
     console.log(`[relay] OBS WebSocket → ${OBS_URL}${process.env.OBS_WS_PASSWORD ? '（パスワードあり）' : '（パスワードなし）'}`)
     obs.start()

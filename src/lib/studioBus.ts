@@ -128,6 +128,9 @@ class StudioBus {
         case 'notice':
           this.notify(msg.level, msg.message)
           break
+        case 'assets-changed':
+          this.assetListeners.forEach((l) => l())
+          break
         case 'obs-result': {
           const p = this.pending.get(msg.requestId)
           if (p) {
@@ -169,6 +172,11 @@ class StudioBus {
   }
 
   dispatch(msg: ClientMessage) {
+    if (msg.type === 'report') {
+      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg))
+      else console.warn('[output]', msg.message)
+      return
+    }
     if (this.snapshot.connection === 'relay' && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(msg))
       return
@@ -214,6 +222,15 @@ class StudioBus {
     this.set({ notices: this.snapshot.notices.filter((x) => x.id !== id) })
   }
 
+  private assetListeners = new Set<() => void>()
+  /** 素材ライブラリが更新されたら呼ばれる（別の操作パネルで編集した場合も） */
+  onAssetsChanged = (cb: () => void) => {
+    this.assetListeners.add(cb)
+    return () => {
+      this.assetListeners.delete(cb)
+    }
+  }
+
   private meters: MeterLevels = {}
   private meterListeners = new Set<() => void>()
   subscribeMeters = (cb: () => void) => {
@@ -256,10 +273,15 @@ export function useStudioBus(role: ClientRole, url: string) {
     obsCall: (c: ObsAction) => b.obs(c),
     notify: (level: Notice['level'], message: string) => b.notify(level, message),
     dismiss: (id: number) => b.dismiss(id),
+    report: (level: 'warn' | 'error', message: string) => b.dispatch({ type: 'report', level, message }),
   }
 }
 
 /** 音声メーター（10Hz）。再描画をメーター部品だけに限定するため別購読 */
+export function getBusInstance() {
+  return bus
+}
+
 export function useMeters(): MeterLevels {
   if (!bus) throw new Error('bus not initialised')
   return useSyncExternalStore(bus.subscribeMeters, bus.getMeters)

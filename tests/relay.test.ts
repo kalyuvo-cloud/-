@@ -14,7 +14,7 @@ let dataDir: string
 function startRelay() {
   return new Promise<ChildProcess>((resolve, reject) => {
     const p = spawn(process.execPath, ['server/index.ts'], {
-      env: { ...process.env, ORIGIN_RELAY_PORT: String(PORT), ORIGIN_DATA_DIR: dataDir },
+      env: { ...process.env, ORIGIN_RELAY_PORT: String(PORT), ORIGIN_DATA_DIR: dataDir, ORIGIN_ASSETS_DIR: join(dataDir, 'ASSETS'), OBS_WS_ENABLED: '0' },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     p.stdout!.on('data', (d) => String(d).includes('ORIGIN RELAY') && resolve(p))

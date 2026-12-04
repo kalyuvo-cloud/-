@@ -118,3 +118,60 @@ export const EPISODE_001_PRESETS: ScenePreset[] = [
     command: base({ subject: 'IDLE_COSMOS', camera: 'DRIFT', transition: 'CROSSFADE' }),
   },
 ]
+
+/** 汎用シーン — 3D オブジェクトなど、エピソードを問わず使うもの */
+export const GENERAL_PRESETS: ScenePreset[] = [
+  {
+    id: 'galaxy',
+    label: '銀河',
+    hint: '渦巻銀河（3D）',
+    command: base({ subject: 'GALAXY', title: '銀河', subtitle: '数千億の恒星の集まり', knowledge: 'VERIFIED', camera: 'SLOW_ZOOM_IN', lighting: 'DARK_COSMIC', transition: 'CROSSFADE', source: true }),
+  },
+  {
+    id: 'milky-way',
+    label: '天の川銀河',
+    hint: '私たちの銀河（3D・イメージ）',
+    command: base({ subject: 'MILKY_WAY', title: '天の川銀河', subtitle: '太陽系はその円盤の中にある', knowledge: 'VERIFIED', camera: 'ORBIT', lighting: 'NEBULA_BLUE', transition: 'CROSSFADE', source: true }),
+  },
+  {
+    id: 'planet',
+    label: '惑星',
+    hint: '回転する惑星（3D）',
+    command: base({ subject: 'PLANET', mode: 'NATURE', category: 'EARTH', camera: 'DRIFT', lighting: 'DARK_COSMIC', transition: 'FADE' }),
+  },
+  {
+    id: 'earth',
+    label: '地球',
+    hint: '海と大陸の惑星（3D・イメージ）',
+    command: base({ subject: 'EARTH', mode: 'NATURE', category: 'EARTH', title: '地球', subtitle: '約46億年前に誕生した', knowledge: 'VERIFIED', camera: 'SLOW_ZOOM_IN', lighting: 'OCEAN', transition: 'CROSSFADE', source: true }),
+  },
+  {
+    id: 'dna',
+    label: 'DNA',
+    hint: '二重らせん（3D）',
+    command: base({ subject: 'DNA', mode: 'SCIENCE', category: 'LIFE', title: 'DNA', subtitle: '生命の設計図を記録する分子', knowledge: 'VERIFIED', camera: 'DRIFT', lighting: 'NEBULA_BLUE', transition: 'CROSSFADE', source: true }),
+  },
+  {
+    id: 'consciousness',
+    label: '意識',
+    hint: '哲学的な問い',
+    command: base({ subject: 'OPEN_QUESTION', mode: 'PHILOSOPHY', category: 'HUMAN', title: '意識とは何なのか', knowledge: 'UNKNOWN', camera: 'DRIFT', lighting: 'WARM_GOLD', transition: 'FADE' }),
+  },
+  {
+    id: 'data-grid',
+    label: 'データ空間',
+    hint: '図解・データの背景',
+    command: base({ subject: 'DATA_SPACE', mode: 'DATA', category: 'DATA', camera: 'SLOW_ZOOM_IN', lighting: 'NEBULA_BLUE', transition: 'CROSSFADE' }),
+  },
+  {
+    id: 'void-clean',
+    label: '静寂',
+    hint: 'ほぼ何もない空間',
+    command: base({ subject: 'VOID', mode: 'PHILOSOPHY', category: 'ABSTRACT', camera: 'STATIC', lighting: 'MONOCHROME', transition: 'FADE' }),
+  },
+]
+
+export const PRESET_GROUPS = [
+  { id: 'ep001', label: 'EPISODE 001', presets: EPISODE_001_PRESETS },
+  { id: 'general', label: 'GENERAL', presets: GENERAL_PRESETS },
+] as const

@@ -30,7 +30,7 @@
 | システム | 役割 | 現在のコード | 予定 |
 |---|---|---|---|
 | ORIGIN LIVE | 対話収録・OBS | `server/obs.ts`（ObsController）, `server/recordings.ts`, `components/LivePanels.tsx`, `components/ObsSetupPanel.tsx`, `server/mock-obs.ts` | 音声の個別トラック管理（PHASE 6） |
-| ORIGIN VISUAL | 映像 | `src/visual/*`（CosmosEngine, OutputStage, Overlay, looks） | PHASE 3: 素材レイヤー（動画/画像/3D）を Look の上に合成 |
+| ORIGIN VISUAL | 映像・素材 | `src/visual/*`（CosmosEngine, heroes, AssetLayer, OutputStage, Overlay, looks）, `server/assets.ts`, `server/http-assets.ts`, `screens/LibraryScreen.tsx` | 年表・図解レイヤー（PHASE 4） |
 | ORIGIN DIRECTOR | 演出制御 | `shared/scene.ts`, `src/lib/presets.ts`, `DirectorScreen` | PHASE 4–5: キーワード/年表/図解、Claude API 提案 |
 | ORIGIN EDITOR | 編集・書き出し | `EditorScreen`（プレースホルダ） | PHASE 6: FFmpeg ジョブ（サーバー側） |
 | ORIGIN ARCHIVE | 記録 | `ArchiveScreen`（プレースホルダ） | PHASE 7: SQLite（§10-3 のスキーマ） |
@@ -49,6 +49,10 @@ server/index.ts       ORIGIN RELAY（ws）
 server/obs.ts         OBS WebSocket 制御（接続・録画・シーン・音声・容量・自動構成）
 server/recordings.ts  録画ログ（data/recordings.json）
 server/mock-obs.ts    obs-websocket v5 模擬サーバー（テスト・デモ）
+server/assets.ts      素材ライブラリ（走査・ffprobe・メタデータ・サムネイル・アップロード）
+server/http-assets.ts /api/assets（Range 配信・CSRF 対策）
+shared/assets.ts      素材の型・ライセンス・性質・公開可否
+ASSETS/               素材フォルダ（中身は Git 管理外）
 src/
   App.tsx             シェル（ナビ・ステータス）
   main.tsx            操作パネル起動
@@ -63,7 +67,9 @@ src/
   screens/            STUDIO / LIBRARY / DIRECTOR / EDITOR / ARCHIVE / SETTINGS
   visual/
     CosmosEngine.ts   Three.js プロシージャル宇宙（星雲・星・中心光・粒子・グリッド・リング）
-    looks.ts          SceneCommand → Look 変換
+    looks.ts          SceneCommand → Look 変換（subject → 3D オブジェクト）
+    heroes.ts         3D: 渦巻銀河・惑星・DNA
+    AssetLayer.ts     素材（画像・動画）の表示・切替・Ken Burns
     OutputStage.tsx   固定設計サイズでの描画・トランジション（FADE/CROSSFADE/CUT/ZOOM/BLUR）
     Overlay.tsx       テロップ・情報分類バッジ
 scripts/check-env.mjs 制作 PC 環境チェック
@@ -86,12 +92,22 @@ data/                 ローカルデータ（Git 管理外）
 4. 1 秒ごとに `GetRecordStatus` でタイムコード、10 秒ごとに録画先の空き容量を確認
 5. OBS が切断されても録画は OBS 側で継続。再接続時に `reconcile()` で状態を突き合わせる
 
+## 出力のレイヤー構成（下から）
+
+1. CosmosEngine（Three.js: 星雲・星・3D オブジェクト）— 不透明な素材の表示中は描画停止
+2. AssetLayer（画像・動画）— `scene.asset_id` があるとき
+3. 下部グラデーション（素材表示時、テロップの可読性）
+4. ヴェール（FADE / ZOOM トランジション）
+5. テロップ（Overlay）
+6. 性質ラベル + クレジット（素材の `nature` で決まる）
+
+素材のあるシーンへの切替は「素材情報の取得 → 読み込み完了 → トランジション開始」の順。読み込み中に次の切替が来たら古い方は破棄する。
+
 ## 出力ステージの座標系
 
 出力は**固定の設計サイズ**（既定 1114×1080 = 1920×1080 の右 58%）で描画し、親要素に収まるよう等倍率でスケールする。
 OBS ではブラウザソースのサイズを設計サイズと一致させるので 1:1 で描画され、§5-4 の文字サイズ（px）がそのまま有効になる。
 
 ## 将来の拡張ポイント
-- **素材レイヤー**: `OutputStage` に、Look（プロシージャル背景）の上へ動画/画像/3D モデルを重ねるレイヤーを追加。素材が欠損していても背景が残るため映像が途切れない。
 - **AI 提案**: Claude API はリレー（サーバー）側から呼ぶ。出力 JSON は `parseSceneCommand()` で検証し、ASSIST モードでは「提案キュー」に積んで人間が承認したものだけ `take`。
 - **LIVE WORLD (§18-1)**: `CosmosEngine` のカメラ・Look 補間を「世界の中を移動する」連続カメラパスへ拡張。

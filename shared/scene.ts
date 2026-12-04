@@ -42,6 +42,8 @@ export interface SceneSpec {
   transition: Transition
   /** 秒。トランジション後の想定表示時間（自動切替で使用、手動時は参考値） */
   duration: number
+  /** 素材ライブラリの素材 ID。指定するとプロシージャル背景の上に素材を表示する */
+  asset_id?: string
 }
 
 export interface OverlaySpec {
@@ -130,6 +132,12 @@ export function parseSceneCommand(input: unknown): ParseResult {
       ? s.subject.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 64)
       : d.scene.subject
 
+  let assetId: string | undefined
+  if (s.asset_id !== undefined && s.asset_id !== null && s.asset_id !== '') {
+    if (typeof s.asset_id === 'string' && /^[a-f0-9]{12}$/.test(s.asset_id)) assetId = s.asset_id
+    else w.push(`scene.asset_id: 不正な ID ${JSON.stringify(s.asset_id)} → 素材なし`)
+  }
+
   const knowledge =
     o.knowledge === undefined || o.knowledge === null
       ? undefined
@@ -142,6 +150,7 @@ export function parseSceneCommand(input: unknown): ParseResult {
       subject,
       transition: pickEnum(TRANSITIONS, s.transition, d.scene.transition, 'scene.transition', w),
       duration,
+      ...(assetId ? { asset_id: assetId } : {}),
     },
     overlay: {
       title: typeof o.title === 'string' ? o.title.slice(0, 80) : '',

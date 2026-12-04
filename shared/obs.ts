@@ -122,7 +122,7 @@ export interface RecordingEntry {
   filename?: string
   file_path?: string
   /** 録画中の映像切替ログ。t_ms は録画ファイル内の位置（一時停止中を除く）。PHASE 6 の編集で使う */
-  scenes: { t_ms: number; subject: string; mode: string; title: string; knowledge?: string }[]
+  scenes: { t_ms: number; subject: string; mode: string; title: string; knowledge?: string; asset_id?: string }[]
   events: { t_ms: number; type: string }[]
   status: 'recording' | 'completed' | 'interrupted'
 }

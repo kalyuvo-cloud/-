@@ -103,6 +103,7 @@ export class RecordingLog {
       mode: scene.scene.mode,
       title: scene.overlay.visible ? scene.overlay.title : '',
       ...(scene.overlay.visible && scene.overlay.knowledge ? { knowledge: scene.overlay.knowledge } : {}),
+      ...(scene.scene.asset_id ? { asset_id: scene.scene.asset_id } : {}),
     })
     this.save()
   }

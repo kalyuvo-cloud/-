@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Camera } from '../../shared/scene.ts'
 import { LOOK_KEYS_NUM, LOOK_KEYS_VEC, type Look } from './looks.ts'
+import { createDna, createGalaxy, createPlanet, type Hero, type HeroName } from './heroes.ts'
 
 /**
  * CosmosEngine — ORIGIN VISUAL のプロシージャル基盤（Three.js）
@@ -153,6 +154,11 @@ export class CosmosEngine {
   private cameraMode: Camera = 'DRIFT'
   private camT = 0
   private fovKick = 0
+  private heroes = new Map<HeroName, Hero>()
+  private heroActive: HeroName = 'NONE'
+  private heroTarget: HeroName = 'NONE'
+  private heroAlpha = 0
+  private paused = false
 
   private host: HTMLElement
 
@@ -251,6 +257,9 @@ export class CosmosEngine {
     this.scene.add(this.rings)
 
     this.camera.position.set(0, 0, 220)
+    this.heroTarget = initial.hero
+    this.heroActive = initial.hero
+    this.heroAlpha = initial.hero === 'NONE' ? 0 : 1
 
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(host)
@@ -263,7 +272,55 @@ export class CosmosEngine {
   setLook(look: Look, rate = 1.2) {
     this.target = structuredClone(look)
     this.blendRate = rate
-    if (!Number.isFinite(rate)) this.current = structuredClone(look)
+    this.heroTarget = look.hero
+    if (!Number.isFinite(rate)) {
+      this.current = structuredClone(look)
+      this.heroActive = look.hero
+      this.heroAlpha = look.hero === 'NONE' ? 0 : 1
+    }
+  }
+
+  /**
+   * 不透明な素材が全面を覆っている間は描画を止めて GPU を空ける（OBS 収録時の負荷対策）
+   */
+  setPaused(p: boolean) {
+    if (p === this.paused) return
+    this.paused = p
+    if (!p) this.lastFrame = performance.now()
+  }
+
+  private hero(name: HeroName): Hero | undefined {
+    if (name === 'NONE') return undefined
+    let h = this.heroes.get(name)
+    if (!h) {
+      const pr = this.renderer.getPixelRatio()
+      h = name === 'GALAXY' ? createGalaxy(pr) : name === 'PLANET' ? createPlanet() : createDna(pr)
+      // 画面下 1/3 はテロップ用に空けるため、少し上に置く
+      h.group.position.set(0, 70, -400)
+      h.setAlpha(0)
+      this.scene.add(h.group)
+      this.heroes.set(name, h)
+    }
+    return h
+  }
+
+  private updateHero(dt: number) {
+    // 切替: 現在のオブジェクトをフェードアウト → 入れ替え → フェードイン
+    if (this.heroActive !== this.heroTarget) {
+      this.heroAlpha -= dt * 1.4
+      if (this.heroAlpha <= 0) {
+        this.hero(this.heroActive)?.setAlpha(0)
+        this.heroActive = this.heroTarget
+        this.heroAlpha = 0
+      }
+    } else if (this.heroActive !== 'NONE' && this.heroAlpha < 1) {
+      this.heroAlpha = Math.min(1, this.heroAlpha + dt * 0.7)
+    }
+    const h = this.hero(this.heroActive)
+    if (h) {
+      h.setAlpha(this.heroAlpha * this.heroAlpha * (3 - 2 * this.heroAlpha))
+      h.update(dt, this.time, this.camera)
+    }
   }
 
   setCamera(mode: Camera, reset = false) {
@@ -367,6 +424,7 @@ export class CosmosEngine {
 
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop)
+    if (this.paused) return
     const now = performance.now()
     const dt = Math.min((now - this.lastFrame) / 1000, 0.1)
     this.lastFrame = now
@@ -383,6 +441,7 @@ export class CosmosEngine {
     this.dust.rotation.y -= dt * 0.012 * this.current.speed
     this.dust.rotation.x += dt * 0.004 * this.current.speed
     this.rings.rotation.z += dt * 0.02 * this.current.speed
+    this.updateHero(dt)
 
     this.renderer.render(this.scene, this.camera)
   }
@@ -390,6 +449,7 @@ export class CosmosEngine {
   dispose() {
     cancelAnimationFrame(this.raf)
     this.ro.disconnect()
+    this.heroes.forEach((h) => h.dispose())
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh
       m.geometry?.dispose()

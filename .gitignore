@@ -28,3 +28,7 @@ data/
 .env
 .env.*
 !.env.example
+
+# 素材ファイル本体は Git に含めない（容量・ライセンスのため）。README のみ管理
+ASSETS/**
+!ASSETS/README.md

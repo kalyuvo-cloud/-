@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { KNOWLEDGE_CLASSES, KNOWLEDGE_LABEL_JA, type KnowledgeClass, type OverlaySpec, type SceneCommand } from '../../shared/scene.ts'
 import { AudioPanel, ObsScenePanel, RecordPanel } from '../components/LivePanels.tsx'
 import { Button, cx, Field, inputCls, Panel, Segmented } from '../components/ui.tsx'
-import { EPISODE_001_PRESETS } from '../lib/presets.ts'
+import { PRESET_GROUPS } from '../lib/presets.ts'
+import { publishIssues, type Asset, ASSET_API, NATURE_LABEL } from '../../shared/assets.ts'
 import { splitWidths, updateSettings, useSettings } from '../lib/settings.ts'
 import { useStudioBus } from '../lib/studioBus.ts'
 
@@ -23,6 +24,8 @@ export function StudioScreen() {
   const program = state.program
   const { left, right } = splitWidths(settings)
   const leftPct = settings.leftRatio * 100
+  const [groupId, setGroupId] = useState<(typeof PRESET_GROUPS)[number]['id']>('ep001')
+  const presets = PRESET_GROUPS.find((g) => g.id === groupId)!.presets
 
   // keyboard shortcuts (§15)
   useEffect(() => {
@@ -31,9 +34,9 @@ export function StudioScreen() {
       if (t.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toUpperCase()
       const idx = KEYS.indexOf(k)
-      if (idx >= 0 && EPISODE_001_PRESETS[idx]) {
+      if (idx >= 0 && presets[idx]) {
         e.preventDefault()
-        take(EPISODE_001_PRESETS[idx].command)
+        take(presets[idx].command)
       } else if (k === 'H') {
         e.preventDefault()
         setOverlay({ ...program.overlay, visible: !program.overlay.visible })
@@ -41,7 +44,7 @@ export function StudioScreen() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [take, setOverlay, program.overlay])
+  }, [take, setOverlay, program.overlay, presets])
 
   return (
     <div className="grid min-h-full grid-cols-[minmax(0,1fr)_360px] gap-5 p-5">
@@ -85,7 +88,7 @@ export function StudioScreen() {
           </div>
         </section>
 
-        <ScenePresets program={program} onTake={take} />
+        <ScenePresets program={program} onTake={take} groupId={groupId} onGroup={setGroupId} />
       </div>
 
       {/* ── Right rail ── */}
@@ -95,7 +98,7 @@ export function StudioScreen() {
         <AudioPanel />
         <DirectorModePanel />
         <OverlayPanel key={state.revision} overlay={program.overlay} onApply={setOverlay} />
-        <NowPlaying program={program} />
+        <NowPlaying program={program} onClearAsset={() => take({ ...program, scene: { ...program.scene, asset_id: undefined, transition: 'CROSSFADE' } })} />
       </div>
     </div>
   )
@@ -133,14 +136,30 @@ function ClaudeCapturePlaceholder({ width, height }: { width: number; height: nu
   )
 }
 
-function ScenePresets({ program, onTake }: { program: SceneCommand; onTake: (c: SceneCommand) => void }) {
+function ScenePresets({
+  program,
+  onTake,
+  groupId,
+  onGroup,
+}: {
+  program: SceneCommand
+  onTake: (c: SceneCommand) => void
+  groupId: (typeof PRESET_GROUPS)[number]['id']
+  onGroup: (g: (typeof PRESET_GROUPS)[number]['id']) => void
+}) {
+  const presets = PRESET_GROUPS.find((g) => g.id === groupId)!.presets
   return (
     <Panel
-      title="SCENES ・ EPISODE 001"
-      right={<span className="text-[11.5px] text-faint">クリックまたはキー（1〜0, Q, W）で即時切替 ・ H でテロップ表示切替</span>}
+      title="SCENES"
+      right={
+        <div className="flex items-center gap-4">
+          <span className="text-[11.5px] text-faint">キー 1〜0, Q, W で即時切替 ・ H でテロップ</span>
+          <Segmented value={groupId} onChange={onGroup} options={PRESET_GROUPS.map((g) => ({ value: g.id, label: g.label }))} />
+        </div>
+      }
     >
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
-        {EPISODE_001_PRESETS.map((p, i) => {
+        {presets.map((p, i) => {
           const live = sameScene(p.command, program)
           return (
             <button
@@ -237,7 +256,24 @@ function OverlayPanel({ overlay, onApply }: { overlay: OverlaySpec; onApply: (o:
   )
 }
 
-function NowPlaying({ program }: { program: SceneCommand }) {
+function useAssetInfo(id: string | undefined) {
+  const [a, setA] = useState<Asset | null>(null)
+  useEffect(() => {
+    if (!id) return
+    let alive = true
+    fetch(`${ASSET_API}/${id}`)
+      .then((r) => (r.ok ? (r.json() as Promise<Asset>) : null))
+      .then((x) => alive && setA(x))
+      .catch(() => alive && setA(null))
+    return () => {
+      alive = false
+    }
+  }, [id])
+  return id && a?.id === id ? a : null
+}
+
+function NowPlaying({ program, onClearAsset }: { program: SceneCommand; onClearAsset: () => void }) {
+  const asset = useAssetInfo(program.scene.asset_id)
   const rows: [string, string][] = [
     ['MODE', program.scene.mode],
     ['CATEGORY', program.scene.category],
@@ -256,6 +292,25 @@ function NowPlaying({ program }: { program: SceneCommand }) {
           </div>
         ))}
       </dl>
+      {program.scene.asset_id && (
+        <div className="mt-3 rounded-md border border-line bg-void/50 px-3 py-2 text-[12px]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-mute">素材: {asset ? asset.title || asset.filename : '（読み込み中 / 見つかりません）'}</span>
+            <button onClick={onClearAsset} className="shrink-0 text-[11px] text-accent hover:underline">
+              外す
+            </button>
+          </div>
+          {asset && (
+            <div className="mt-1 text-[11px] text-faint">
+              {NATURE_LABEL[asset.nature].ja}
+              {asset.credit && ` ・ © ${asset.credit}`}
+            </div>
+          )}
+          {asset && !asset.publishable && (
+            <div className="mt-1 text-[11px] text-warn">公開不可: {publishIssues(asset).join('・')}</div>
+          )}
+        </div>
+      )}
       {program.source_required && (
         <p className="mt-3 rounded-md border border-warn/30 bg-warn/5 px-3 py-2 text-[11.5px] leading-relaxed text-warn">
           このシーンは出典の登録が必要です（SOURCE 管理は PHASE 7）。

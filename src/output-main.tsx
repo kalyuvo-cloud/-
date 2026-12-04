@@ -12,7 +12,7 @@ import { OutputStage } from './visual/OutputStage.tsx'
  * クエリ:
  *   ?w=1114&h=1080   設計サイズ（既定: 設定の出力解像度の右側 58%）
  *   ?relay=ws://...  リレー URL
- *   ?label=0         「CG表現」ラベルを非表示
+ *   ?label=0         素材の性質ラベル（CG表現 / 観測データ など）を非表示
  *   ?role=preview    操作パネル内プレビュー用（接続数の内訳にのみ影響）
  */
 const q = new URLSearchParams(location.search)
@@ -24,10 +24,10 @@ const relay = q.get('relay') || s.relayUrl
 const role = q.get('role') === 'preview' ? 'preview' : 'output'
 
 function Output() {
-  const { state } = useStudioBus(role, relay)
+  const { state, report } = useStudioBus(role, relay)
   return (
     <div style={{ width: '100vw', height: '100vh' }}>
-      <OutputStage state={state} width={W} height={H} showCgLabel={q.get('label') !== '0'} />
+      <OutputStage state={state} width={W} height={H} showCgLabel={q.get('label') !== '0'} onReport={report} />
     </div>
   )
 }
