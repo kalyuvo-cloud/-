@@ -88,7 +88,7 @@ export function reduce(state: StudioState, msg: ClientMessage): StudioState | nu
   }
 }
 
-const TYPES = new Set(['hello', 'take', 'overlay', 'graphic', 'cue', 'take-cue', 'obs', 'report', 'director'])
+const TYPES = new Set(['hello', 'take', 'overlay', 'graphic', 'cue', 'take-cue', 'obs', 'report', 'director', 'ai'])
 
 export function isClientMessage(v: unknown): v is ClientMessage {
   if (typeof v !== 'object' || v === null) return false

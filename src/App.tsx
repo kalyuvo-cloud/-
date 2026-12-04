@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { aiPill } from './components/AiPanel.tsx'
 import { CommandPalette } from './components/CommandPalette.tsx'
 import { obsLabel, obsTone } from './components/LivePanels.tsx'
 import { cx, StatusPill } from './components/ui.tsx'
@@ -32,7 +33,7 @@ const SCREENS: Record<Route, () => ReactNode> = {
 export function App() {
   const route = useRoute()
   const settings = useSettings()
-  const { connection, peers, obs, notices, dismiss } = useStudioBus('control', settings.relayUrl)
+  const { connection, peers, obs, notices, dismiss, ai } = useStudioBus('control', settings.relayUrl)
   const rec = obs.recording
   const [palette, setPalette] = useState(false)
 
@@ -122,7 +123,7 @@ export function App() {
                 {rec.paused ? 'PAUSED' : 'REC'} {rec.timecode}
               </button>
             )}
-            <StatusPill tone="off" label="CLAUDE API" value="未設定" title="Claude API 連携は PHASE 5 で実装" />
+            <StatusPill label="CLAUDE API" {...aiPill(ai, connection === 'relay')} />
           </div>
         </header>
         <main className="min-h-0 flex-1 overflow-auto">{SCREENS[route]()}</main>

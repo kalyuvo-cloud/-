@@ -4,7 +4,7 @@ import { KNOWLEDGE_LABEL_JA } from '../../shared/scene.ts'
 import { navigate } from '../lib/router.ts'
 import { splitWidths, updateSettings, useSettings } from '../lib/settings.ts'
 import { useNow, useSwitcher } from '../lib/switcher.ts'
-import { Button, cx, Panel, PhaseBadge, Segmented } from './ui.tsx'
+import { Button, cx, Panel, Segmented } from './ui.tsx'
 
 /** DIRECT / CUE 切替 */
 export function SwitchModeToggle() {
@@ -172,9 +172,8 @@ export function DirectorPanel() {
             )}
           </div>
           {pending.length === 0 && (
-            <div className="flex items-start gap-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[11.5px] leading-relaxed text-faint">
-              <PhaseBadge phase={5} />
-              <span>提案はまだありません。AI（Claude API）からの提案は PHASE 5。DIRECTOR 画面からテスト提案を送れます。</span>
+            <div className="rounded-lg border border-dashed border-line px-3 py-2.5 text-[11.5px] leading-relaxed text-faint">
+              提案はまだありません。下の「CONVERSATION ・ API 解析」に会話を入れて解析すると、AI の提案がここに並びます。
             </div>
           )}
           {pending.map((p) => {

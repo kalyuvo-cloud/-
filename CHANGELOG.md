@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.5.0] — 2026-12-04 — PHASE 5: AI INTEGRATION
+### Added
+- AI 解析（`server/ai.ts`, `server/ai-prompt.ts`, `shared/ai.ts`）: 操作者が貼り付けた会話を Claude API で解析し、テーマ・キーワード・概念・雰囲気・切替判定・出典確認が必要な主張を出力。切替が必要なら映像（SceneCommand・テロップ・図解・素材）を提案キューへ
+- STUDIO「CONVERSATION ・ API 解析」パネル（話者 人間 / Claude / メモ、Ctrl+Enter で追加して解析、自動解析（既定 OFF）、解析結果、会話一覧・個別削除・確認つき消去）
+- ヘッダーの CLAUDE API 状態表示
+- 依存: `@anthropic-ai/sdk`（D-027）
+- `.env`: `ORIGIN_AI_MODEL` / `ORIGIN_AI_EFFORT` / `ORIGIN_AI_MIN_INTERVAL_SEC` / `ORIGIN_AI_BASE_URL`
+- テスト 12 件追加（計 72 件）。リレー統合テストは Messages API 互換の偽サーバーを使用
+### Security / Privacy
+- API キーはリレー（サーバー）側だけで使用。会話テキストはメモリのみ・ディスクに保存しない。外部送信は「解析」操作時か、明示的に有効にした自動解析時のみ
+
 ## [0.4.0] — 2026-12-04 — PHASE 4: ORIGIN DIRECTOR
 ### Added
 - 図解レイヤー（`shared/graphics.ts`, `src/visual/GraphicView.tsx`）: キーワード / 年表 / フロー図 / 比較表。背景映像と独立、項目ごとの情報分類、出典表示、年表の「等間隔」注記、図解表示中は 3D オブジェクトを控えめに

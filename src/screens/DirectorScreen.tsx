@@ -14,7 +14,7 @@ import { GraphicView } from '../visual/GraphicView.tsx'
  * SCREEN 03: DIRECTOR（PHASE 4）
  *  - 図解エディタ（キーワード / 年表 / フロー / 比較）: 行ベースの書式 → ライブプレビュー → 表示・保存
  *  - シーンリスト（ランダウン）: 作成・名前変更・並べ替え・複製・削除（確認つき）
- *  - 提案テスト: ASSIST / AUTO の提案キューの動作確認（PHASE 5 では AI が同じ形で提案する）
+ *  - 提案テスト: ASSIST / AUTO の提案キューの動作確認（AI 解析も同じ形で提案する）
  *  - JSON コンソール: SceneCommand（§8-4）を直接入力・検証して ON AIR
  */
 export function DirectorScreen() {
@@ -479,7 +479,7 @@ function ProposalTest() {
   return (
     <Panel title="PROPOSAL TEST ・ 提案テスト">
       <p className="mb-3 text-[12px] leading-relaxed text-faint">
-        ASSIST / AUTO の動作確認用に、手動で「提案」を送ります。PHASE 5 では Claude API が会話を解析して同じ形の提案を送ります（API 経由の解析は、公式画面での実際の対話とは別系統です）。
+        ASSIST / AUTO の動作確認用に、手動で「提案」を送ります。STUDIO の「CONVERSATION ・ API 解析」では Claude API が会話を解析して同じ形の提案を送ります（API 経由の解析は、公式画面での実際の対話とは別系統です）。
       </p>
       <div className="grid gap-3 lg:grid-cols-2">
         <Field label="映像（SceneCommand JSON）">

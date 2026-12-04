@@ -31,7 +31,8 @@
 |---|---|---|---|
 | ORIGIN LIVE | 対話収録・OBS | `server/obs.ts`（ObsController）, `server/recordings.ts`, `components/LivePanels.tsx`, `components/ObsSetupPanel.tsx`, `server/mock-obs.ts` | 音声の個別トラック管理（PHASE 6） |
 | ORIGIN VISUAL | 映像・素材 | `src/visual/*`（CosmosEngine, heroes, AssetLayer, OutputStage, Overlay, GraphicView, looks）, `server/assets.ts`, `server/http-assets.ts`, `screens/LibraryScreen.tsx` | LIVE WORLD（連続カメラパス） |
-| ORIGIN DIRECTOR | 演出制御 | `shared/scene.ts`, `shared/graphics.ts`, `shared/director.ts`, `server/director.ts`, `server/library.ts`, `src/lib/{presets,graphicPresets,switcher,libraryApi}.ts`, `components/{DirectorPanels,CommandPalette}.tsx`, `DirectorScreen` | PHASE 5: Claude API による提案（提案キューへ投入するだけで動く） |
+| ORIGIN DIRECTOR | 演出制御 | `shared/scene.ts`, `shared/graphics.ts`, `shared/director.ts`, `server/director.ts`, `server/library.ts`, `src/lib/{presets,graphicPresets,switcher,libraryApi}.ts`, `components/{DirectorPanels,CommandPalette}.tsx`, `DirectorScreen` | |
+| AI INTEGRATION | 会話解析・映像提案 | `shared/ai.ts`（型・JSON Schema・convertAnalysis）, `server/ai.ts`（AiDirector）, `server/ai-prompt.ts`, `components/AiPanel.tsx` | 素材候補の絞り込み（大規模ライブラリ） |
 | ORIGIN EDITOR | 編集・書き出し | `EditorScreen`（プレースホルダ） | PHASE 6: FFmpeg ジョブ（サーバー側） |
 | ORIGIN ARCHIVE | 記録 | `ArchiveScreen`（プレースホルダ） | PHASE 7: SQLite（§10-3 のスキーマ） |
 
@@ -121,8 +122,8 @@ OBS ではブラウザソースのサイズを設計サイズと一致させる�
 
 - **CUE → TAKE**: `cue`（準備）→ 全クライアントへ配信、CUE モニター（`output.html?monitor=cue`）が描画 → `take-cue{id}` で `program`/`graphic` に昇格。id が違えば無視。
 - **提案**: `director{propose}` → `Director.propose()` が検証してキューへ → ASSIST は `approve` で、AUTO は猶予・最短間隔を満たしたら `commit()`（人間の操作と同じ経路で保存・録画ログ・配信）。
+- **AI 解析（PHASE 5）**: 操作パネル `ai{append|analyze|…}` → `AiDirector`（会話はメモリのみ）→ Claude API（構造化出力）→ `convertAnalysis()`（parseSceneCommand / parseGraphic、素材 ID の実在確認、出典必要の強制）→ `switch_now` なら `director.propose(..., 'ai')` → 以降は通常の提案と同じ。状態は `ai` メッセージで操作パネルにだけ配信（出力ページには送らない）。
 - **シーンリスト**: `PUT /api/library`（rev 一致時のみ）→ `library-changed` を操作パネルへ配信 → 他のパネルが再読込。
 
 ## 将来の拡張ポイント
-- **AI 提案（PHASE 5）**: Claude API はリレー（サーバー）側から呼び、結果を `director.propose(command, graphic, reason, 'ai')` に渡すだけでよい。検証・ASSIST の承認・AUTO の安全装置は PHASE 4 で実装済み。
 - **LIVE WORLD (§18-1)**: `CosmosEngine` のカメラ・Look 補間を「世界の中を移動する」連続カメラパスへ拡張。

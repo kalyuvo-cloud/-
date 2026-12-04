@@ -9,6 +9,7 @@
  * - OBS WebSocket へはここだけが接続する（パスワードは .env の OBS_WS_PASSWORD）
  * - 録画メタデータと録画中の映像切替ログを data/recordings.json に保存
  * - ORIGIN DIRECTOR: 演出モード・提案キュー（data/director.json）、シーンリスト・保存図解（data/library.json）
+ * - AI 解析（PHASE 5）: 操作者が入力した会話テキストを Claude API で解析し、提案キューへ（server/ai.ts）
  */
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -25,6 +26,8 @@ import { AssetLibrary } from './assets.ts'
 import { createAssetRoutes } from './http-assets.ts'
 import { Director, DirectorError } from './director.ts'
 import { createLibraryRoutes, LibraryStore } from './library.ts'
+import { AiDirector, AiError, type Effort } from './ai.ts'
+import { isAiAction } from '../shared/ai.ts'
 
 const PORT = Number(process.env.ORIGIN_RELAY_PORT) || RELAY_DEFAULT_PORT
 const HOST = '127.0.0.1'
@@ -145,6 +148,19 @@ const director = new Director({
   },
 })
 
+const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
+const ai = new AiDirector({
+  file: resolve(DATA_DIR, 'ai.json'),
+  model: process.env.ORIGIN_AI_MODEL || 'claude-opus-5-5',
+  effort: EFFORTS.includes(process.env.ORIGIN_AI_EFFORT as Effort) ? (process.env.ORIGIN_AI_EFFORT as Effort) : 'medium',
+  minIntervalSec: Math.max(5, num(process.env.ORIGIN_AI_MIN_INTERVAL_SEC, 20)),
+  baseURL: process.env.ORIGIN_AI_BASE_URL || undefined,
+  getContext: () => ({ program: state.program, graphic: state.graphic, directorMode: director.status().mode, assets: assets.list() }),
+  propose: (command, graphic, reason) => director.propose(command, graphic, reason, 'ai').id,
+  onChange: (status) => broadcast({ type: 'ai', status }, 'control'),
+  onNotice: (level, message) => broadcast({ type: 'notice', level, message }, 'control'),
+})
+
 const library = new LibraryStore(resolve(DATA_DIR, 'library.json'))
 const libraryRoutes = createLibraryRoutes(library, (rev) => broadcast({ type: 'library-changed', rev }, 'control'))
 
@@ -232,6 +248,7 @@ wss.on('connection', (ws, req) => {
         send(ws, { type: 'obs', status: obs.getStatus() })
         send(ws, { type: 'recordings', recordings: recordings.list().slice(0, 50) })
         send(ws, { type: 'director', status: director.status() })
+        send(ws, { type: 'ai', status: ai.status() })
       }
       broadcast(peers())
       return
@@ -261,6 +278,16 @@ wss.on('connection', (ws, req) => {
       } catch (e) {
         if (!(e instanceof DirectorError)) console.warn('[director]', e)
         send(ws, { type: 'notice', level: 'warn', message: `DIRECTOR: ${(e as Error).message}` })
+      }
+      return
+    }
+    if (msg.type === 'ai') {
+      if (!isAiAction(msg.command)) return
+      try {
+        ai.handle(msg.command)
+      } catch (e) {
+        if (!(e instanceof AiError)) console.warn('[ai]', e)
+        send(ws, { type: 'notice', level: 'warn', message: `AI: ${(e as Error).message}` })
       }
       return
     }
@@ -296,12 +323,15 @@ http.listen(PORT, HOST, () => {
   } else {
     console.log('[relay] OBS 連携は無効です（OBS_WS_ENABLED=0）')
   }
+  const st = ai.status()
+  console.log(`[relay] AI 解析 (Claude API) — ${st.model} / effort ${st.effort}${st.configured === 'yes' ? '' : '（認証情報が未設定: .env の ANTHROPIC_API_KEY または ant auth login）'}`)
 })
 
 // 終了時は OBS の録画を止めない（録画は OBS 側で継続させ、データを守る）
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, () => {
     director.dispose()
+    ai.dispose()
     void obs.stop().finally(() => process.exit(0))
     setTimeout(() => process.exit(0), 1000).unref()
   })

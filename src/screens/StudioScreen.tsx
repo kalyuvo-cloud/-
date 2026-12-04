@@ -3,6 +3,7 @@ import { KNOWLEDGE_CLASSES, KNOWLEDGE_LABEL_JA, type KnowledgeClass, type Overla
 import { GRAPHIC_KIND_LABEL, type GraphicSpec } from '../../shared/graphics.ts'
 import { newId } from '../../shared/director.ts'
 import { CueBar, DirectorPanel, GraphicsPanel, SwitchModeToggle, type GraphicEntry } from '../components/DirectorPanels.tsx'
+import { AiPanel } from '../components/AiPanel.tsx'
 import { AudioPanel, ObsScenePanel, RecordPanel } from '../components/LivePanels.tsx'
 import { Button, cx, Field, inputCls, Panel } from '../components/ui.tsx'
 import { BUILTIN_GRAPHICS } from '../lib/graphicPresets.ts'
@@ -166,6 +167,7 @@ export function StudioScreen() {
       <div className="flex flex-col gap-5">
         <RecordPanel />
         <DirectorPanel />
+        <AiPanel />
         <OverlayPanel key={state.revision} overlay={program.overlay} onApply={setOverlay} />
         <NowPlaying
           program={program}

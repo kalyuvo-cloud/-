@@ -5,6 +5,7 @@ import type { OverlaySpec, SceneCommand } from '../../shared/scene.ts'
 import type { GraphicSpec } from '../../shared/graphics.ts'
 import { newId, type Cue, type DirectorAction, type DirectorStatus } from '../../shared/director.ts'
 import { reduce, restoreState } from '../../shared/state.ts'
+import type { AiAction, AiStatus } from '../../shared/ai.ts'
 
 /**
  * StudioBus — 番組状態の同期
@@ -32,6 +33,8 @@ export interface BusSnapshot {
   notices: Notice[]
   /** 演出モード・提案キュー（リレー接続時のみ。LOCAL モードでは null = MANUAL 扱い） */
   director: DirectorStatus | null
+  /** AI 解析（PHASE 5, Claude API）の状態。リレー接続時のみ */
+  ai: AiStatus | null
 }
 
 export interface ObsResult {
@@ -76,6 +79,7 @@ class StudioBus {
       recordings: [],
       notices: [],
       director: null,
+      ai: null,
     }
     this.channel?.addEventListener('message', (e: MessageEvent<StudioState>) => {
       // LOCAL モード時のみ BroadcastChannel の状態を採用（リレー接続中はリレーが正）
@@ -139,6 +143,9 @@ class StudioBus {
         case 'director':
           this.set({ director: msg.status })
           break
+        case 'ai':
+          this.set({ ai: msg.status })
+          break
         case 'library-changed':
           this.libraryListeners.forEach((l) => l(msg.rev))
           break
@@ -166,7 +173,7 @@ class StudioBus {
       p.resolve({ ok: false, error: 'リレーとの接続が切れました' })
       this.pending.delete(id)
     }
-    this.set({ connection: 'local', peers: { control: 0, output: 0, preview: 0 }, obs: initialObsStatus(), director: null })
+    this.set({ connection: 'local', peers: { control: 0, output: 0, preview: 0 }, obs: initialObsStatus(), director: null, ai: null })
     const delay = Math.min(15000, 1000 * 2 ** this.retry++)
     this.retryTimer = setTimeout(() => this.open(), delay)
   }
@@ -187,6 +194,11 @@ class StudioBus {
     if (msg.type === 'director') {
       if (this.isRelay()) this.ws!.send(JSON.stringify(msg))
       else this.notify('warn', '演出モード・提案キューはリレー接続時のみ使えます（LOCAL モードは MANUAL）')
+      return
+    }
+    if (msg.type === 'ai') {
+      if (this.isRelay()) this.ws!.send(JSON.stringify(msg))
+      else this.notify('warn', 'AI 解析はリレー接続時のみ使えます（API キーはリレー側で扱うため）')
       return
     }
     if (msg.type === 'report') {
@@ -228,6 +240,10 @@ class StudioBus {
 
   director(command: DirectorAction) {
     this.dispatch({ type: 'director', command })
+  }
+
+  ai(command: AiAction) {
+    this.dispatch({ type: 'ai', command })
   }
 
   private libraryListeners = new Set<(rev: number) => void>()
@@ -320,6 +336,7 @@ export function useStudioBus(role: ClientRole, url: string) {
     cue: (c: Omit<Cue, 'id'> | null) => b.cue(c),
     takeCue: () => b.takeCue(),
     directorCall: (c: DirectorAction) => b.director(c),
+    aiCall: (c: AiAction) => b.ai(c),
     setOverlay: (o: OverlaySpec) => b.setOverlay(o),
     obsCall: (c: ObsAction) => b.obs(c),
     notify: (level: Notice['level'], message: string) => b.notify(level, message),

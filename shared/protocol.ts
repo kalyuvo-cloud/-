@@ -4,6 +4,7 @@
  * 操作パネル(index.html)と映像出力(output.html, OBSブラウザソース)は別プロセスで動くため、
  * 状態は「リレー」が保持し、全クライアントへ配信する。
  */
+import type { AiAction, AiStatus } from './ai.ts'
 import type { MeterLevels, ObsAction, ObsStatus, RecordingEntry } from './obs.ts'
 import type { Cue, DirectorAction, DirectorStatus } from './director.ts'
 import type { GraphicSpec } from './graphics.ts'
@@ -36,6 +37,8 @@ export type ClientMessage =
   | { type: 'take-cue'; id: string }
   /** 演出モード・提案キューの操作（リレーのみ。操作パネルからのみ受け付ける） */
   | { type: 'director'; command: DirectorAction }
+  /** AI 解析（PHASE 5, Claude API。公式画面の対話とは別系統）。操作パネルからのみ受け付ける */
+  | { type: 'ai'; command: AiAction }
   | { type: 'overlay'; overlay: SceneCommand['overlay'] }
   | { type: 'obs'; requestId: string; command: ObsAction }
   /** 映像出力からの障害報告（素材の読み込み失敗など）。操作パネルに通知される */
@@ -52,3 +55,4 @@ export type ServerMessage =
   | { type: 'assets-changed' }
   | { type: 'director'; status: DirectorStatus }
   | { type: 'library-changed'; rev: number }
+  | { type: 'ai'; status: AiStatus }

@@ -11,6 +11,8 @@
 | `tests/graphics.test.ts` | 図解の JSON / 行書式の解析、日本語の分類名、上限超過の切り詰めと警告、制御文字除去、組み込み図解すべての検証と往復変換、図解・CUE の状態遷移（take-cue の id 照合）、旧形式の状態の復元、シーンリストの正規化 | AI TEST（不正な出力）/ STORAGE TEST |
 | `tests/director.test.ts` | MANUAL は提案拒否、ASSIST は承認まで出さない、AUTO の猶予・人間の切替後の最短間隔・一時停止、出典必要の提案は保留、提案の失効、再起動後に AUTO を復元しない | AI TEST（暴走防止）/ FAILURE TEST |
 | `tests/director-relay.test.ts` | リレー経由: 図解・CUE→TAKE の配信、出力ページからの状態変更の拒否、提案 → 承認 → ON AIR、MANUAL での拒否通知、`/api/library` の CSRF 拒否・検証・rev 競合（409）・変更通知 | STORAGE TEST / セキュリティ |
+| `tests/ai.test.ts` | AI 出力の変換: 正常系、実在しない素材 ID の不採用、数値（算用数字・漢数字）/ 要確認の主張 → 出典必要の強制、図解の出典除去・CLEAR、壊れた出力でも落ちない、JSON Schema の全プロパティ必須、会話の新しい順・上限、isAiAction | AI TEST（不正な JSON / 誤情報対策） |
+| `tests/ai-relay.test.ts` | Messages API 互換の偽サーバーで: 追加 → 解析 → 提案キュー（origin=ai）、送信内容（構造化出力・キャッシュ指定・フォールバック beta・会話の話者ラベル）、MANUAL では提案しない、拒否（refusal）と認証エラーの表示、出力ページからの AI 操作の拒否、消去、自動解析のデバウンス（2 件追加 → 1 回の解析） | AI TEST / セキュリティ |
 | `tests/relay.test.ts` | リレー起動 → control から take → output へ配信、不正メッセージで落ちない、`state.json` 保存、**再起動後の状態復元**、外部 Origin の拒否 | FAILURE TEST（アプリ再起動）/ STORAGE TEST |
 
 ## 実行結果
@@ -51,6 +53,13 @@
   - DIRECTOR: シーンリスト作成 → 現在の映像を追加、提案テスト送信 → STUDIO で承認 → ON AIR
   - AUTO: カウントダウン表示 → 人間の切替から最短間隔（20 秒）経過後に自動 ON AIR
 - **未実施（Windows 実機が必要）**: OBS ブラウザソースで CUE モニターと本番出力を同時に動かしたときの GPU 負荷、長時間運用。
+
+### 2026-12-04 — PHASE 5（Linux クラウド環境）
+- `npm run typecheck` ✅ / `npm test` ✅ 72/72 / `npm run lint` ✅（既存と同種の警告のみ）/ `npm run build` ✅
+- **UI TEST（Playwright、リレー + Messages API 互換の偽サーバー）** ✅ コンソールエラー 0
+  - 発言 2 件を入力（Ctrl+Enter で追加して解析）→ 解析中表示 → テーマ・キーワード（分類つき）・概念・SWITCH 判定・出典確認が必要な主張・使用トークンを表示
+  - 提案キューに AI 提案 → 承認 → `output.html` に DNA の 3D・フロー図・テロップ（未解明）・「VISUALIZATION · CG表現」
+- **未実施**: 実際の Claude API への接続（この環境に API キーがないため）。提案の質・切替頻度は実キーで確認が必要。
 
 ## 手動チェックリスト（Windows 実機）
 - [ ] `npm run check-env` がすべて ✔ / 想定どおりの ▲

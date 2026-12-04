@@ -5,7 +5,7 @@
 ## 絶対に守る理念
 - 「人間と AI が対話しながら世界を探究し、その過程を美しい映像作品にする」を維持する。
 - **Claude 公式 Web 画面を実際に使う**。独自チャット UI で置き換えない。公式画面の DOM 解析・非公式 API に依存しない（§4-2）。
-- Claude API 経由の解析（PHASE 5）は公式画面の対話とは**別系統**として扱い、混同・誤認させない。
+- Claude API 経由の解析（PHASE 5）は公式画面の対話とは**別系統**として扱い、混同・誤認させない。会話は操作者の貼り付けのみ（自動取得しない）。外部送信は明示操作または明示的に有効化した自動解析のときだけ。会話テキストはディスクに保存しない。
 - 科学的事実と解釈を区別する（VERIFIED / THEORY / HYPOTHESIS / UNKNOWN / PHILOSOPHY / SPECULATION, §11）。
 - 生成映像・CG を実際の観測映像に見せない。出力には既定で「VISUALIZATION · CG表現」ラベルを出す。
 - 未実装機能を完成済みと表示・報告しない。UI では `NotYet` / `PhaseBadge` で正直に示す。
@@ -17,6 +17,7 @@
 - 状態遷移は純粋関数 `shared/state.ts#reduce` に集約し、リレーとローカルの両方で共有する。
 - 図解（キーワード / 年表 / フロー / 比較）はシーンと独立した `StudioState.graphic`。外部入力は `parseGraphic()` / `parseGraphicText()` を通す。年表の「等間隔」注記は消さない。
 - 演出モードと提案キューは `server/director.ts`。AI 提案（PHASE 5）は `director.propose(..., 'ai')` に渡すだけにし、AUTO の安全装置（猶予・最短間隔・出典必要/公開不可の保留・失効・再起動時に ASSIST へ戻す）を迂回しない。
+- AI 解析は `server/ai.ts`（リレー側のみで Claude API を呼ぶ）。AI 出力は必ず `convertAnalysis()` を通す（素材 ID は実在確認、数値・要確認の主張は出典必要を強制、図解の出典は AI に書かせない）。プロンプトは `server/ai-prompt.ts`（固定部分はキャッシュされるので毎回変わる値を入れない）。テストは `ORIGIN_AI_BASE_URL` で偽サーバーを使う。
 - 映像の切替はすべてリレーの `commit()` を通す（保存・録画ログ・配信を一貫させる）。出力ページ（role=output/preview）からの状態変更は受け付けない。
 - 見た目の変換は `src/visual/looks.ts`（SceneCommand → Look）。描画は `CosmosEngine`（Three.js）、トランジション・テロップは GSAP。
 - OBS にはリレーだけが接続する（`server/obs.ts`）。ブラウザは `obsCall()` で依頼する。リレーや UI の障害で OBS の録画を止めない。
