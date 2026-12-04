@@ -70,14 +70,14 @@ export function planet(sunDir: THREE.Vector3) {
         vec3 p = normalize(vP);
         float land = smoothstep(.52, .56, fbm(p * 3.2));
         float cloud = smoothstep(.5, .75, fbm(p * vec3(6., 14., 6.) + vec3(uTime * .002, 0., 0.)));
-        vec3 surf = mix(vec3(.02, .07, .11), vec3(.13, .12, .08), land);
-        surf = mix(surf, vec3(.85, .88, .9), cloud * .85);
+        vec3 surf = mix(vec3(.02, .045, .07), vec3(.09, .085, .065), land);
+        surf = mix(surf, vec3(.5, .52, .55), cloud * .7);   // kept dim: the planet is scale, not the subject
         float day = dot(N, uSun);
         float lit = smoothstep(-.08, .25, day);
         vec3 col = surf * lit * 1.3;
         col += vec3(1., .45, .2) * smoothstep(.12, 0., abs(day)) * .12 * (1. - cloud);   // warm terminator
         float rim = pow(1. - max(dot(N, V), 0.), 4.);
-        col += vec3(.35, .6, 1.) * rim * smoothstep(-.3, .4, day) * 1.4;               // atmosphere on the lit limb
+        col += vec3(.3, .5, .85) * rim * smoothstep(-.3, .4, day) * .8;               // atmosphere on the lit limb
         gl_FragColor = vec4(col, 1.);
       }`,
   });

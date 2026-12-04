@@ -111,12 +111,13 @@ void main(){
   // the organism: dark nacre body; structural colour lives on its slopes and sweeps as the lamp circles
   float origin = texture(uState, uv).a;
   float mine = smoothstep(.15, .55, origin);
-  vec3 body = mix(vec3(.16, .12, .085), vec3(.05, .07, .16), mine); // title: warm bronze-graphite · visitor: indigo nacre
+  vec3 body = mix(vec3(.30, .20, .12), vec3(.04, .06, .17), mine); // title: warm umber · visitor: deep indigo // title: warm bronze-graphite · visitor: indigo nacre
   float phase = h * .7 + slope * .35 + dot(n.xy, uLight) * .18 + mix(.05, .5, mine) + uTime * .004; // title film gold-magenta, visitor film blue-green
   vec3 irid = film(phase);
   vec3 col = mix(paper * shadow, body * (.55 + .6 * diff), h * .86);
-  col = mix(col, irid * (.35 + .75 * diff), clamp(slope * h * .95, 0., .85) * uLife); // colour appears as life begins
-  col += spec * h * .45;
+  float filmW = mix(.28, .8, mine) * smoothstep(.25, .7, slope);       // structural colour only on steep slopes; restrained on title matter
+  col = mix(col, irid * (.35 + .75 * diff), clamp(filmW * h, 0., .8) * uLife);
+  col += spec * h * .3 * smoothstep(.3, .6, texture(uState, uv).g);   // no glare on the thin fringe (the old centre smear)
 
   // soft vignette like a lit specimen tray
   vec2 q = uv - .5; col *= 1. - .18 * dot(q, q) * 2.;

@@ -38,7 +38,8 @@ Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, n
 key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
 scene.add(key);
 const bounce = new THREE.DirectionalLight("#4f86b0", 1.5); // the planet below lights the island's underside bounce.position.set(0.3, -1, -0.4).multiplyScalar(30); scene.add(bounce);
-scene.add(new THREE.HemisphereLight("#20304a", "#06070a", 0.35));
+scene.add(new THREE.HemisphereLight("#20304a", "#06070a", 0.22));
+const rim = new THREE.DirectionalLight("#cfe0ff", 2.2); rim.position.set(14, 10, -26); scene.add(rim); // cold edge light separating the keep from the void
 const courtyard = new THREE.PointLight("#ffab55", 4, 9, 2); courtyard.position.set(-2.6, 1.1, 4.6); scene.add(courtyard); // lantern light pooling on the gravel
 
 // ---------------------------------------------------------------- world

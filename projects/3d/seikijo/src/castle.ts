@@ -211,17 +211,19 @@ export function buildCastle() {
 }
 
 /** A ring of torn stone fragments orbiting the island (inner ones faster, like a planetary ring). */
-export function debrisRing(stoneMat: THREE.Material, count = 420) {
+export function debrisRing(stoneMat: THREE.Material, count = 160) {
   const r = rng(5);
   const geo = new THREE.DodecahedronGeometry(1, 0);
   const rockMat = new THREE.MeshStandardMaterial({ color: "#59544e", roughness: 0.95, flatShading: true });
   const mesh = new THREE.InstancedMesh(geo, rockMat, count);
   mesh.castShadow = true; mesh.receiveShadow = true;
-  const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.55, 0.8), stoneMat, Math.floor(count / 6));
+  // most of the ring is dressed ishigaki stone torn from the walls (bevelled blocks), with some raw rock among them
+  const blockGeo = new THREE.BoxGeometry(1, 0.55, 0.8, 2, 1, 2);
+  const blocks = new THREE.InstancedMesh(blockGeo, stoneMat, Math.floor(count * 0.65));
   blocks.castShadow = true;
   const items = Array.from({ length: count + blocks.count }, (_, i) => ({
     rad: 11.5 + Math.pow(r(), 0.7) * 6, ang: r() * Math.PI * 2, y: (r() - 0.5) * (0.5 + r() * 1.0) - 3.2,
-    s: i < count ? 0.04 + Math.pow(r(), 3) * 0.34 : 0.14 + r() * 0.18,
+    s: i < count ? 0.04 + Math.pow(r(), 3) * 0.3 : 0.12 + Math.pow(r(), 2) * 0.32,
     spin: new THREE.Euler(r() * 6, r() * 6, r() * 6), spinRate: (r() - 0.5) * 0.6,
   }));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
@@ -230,7 +232,8 @@ export function debrisRing(stoneMat: THREE.Material, count = 420) {
       const w = 0.9 / Math.pow(it.rad, 1.5); // Kepler-ish: inner fragments move faster
       const a = it.ang + t * w;
       p.set(Math.cos(a) * it.rad, it.y + Math.sin(a * 2 + it.rad) * 0.15, Math.sin(a) * it.rad);
-      e.set(it.spin.x + t * it.spinRate, it.spin.y + t * it.spinRate * 0.7, it.spin.z);
+      if (i < count) e.set(it.spin.x + t * it.spinRate, it.spin.y + t * it.spinRate * 0.7, it.spin.z);
+      else e.set(it.spin.x * 0.08, -a + it.spin.y * 0.1, it.spin.z * 0.08 + t * it.spinRate * 0.05); // blocks keep their course, aligned to the orbit
       q.setFromEuler(e); s.setScalar(it.s); m.compose(p, q, s);
       if (i < count) mesh.setMatrixAt(i, m); else blocks.setMatrixAt(i - count, m);
     });
