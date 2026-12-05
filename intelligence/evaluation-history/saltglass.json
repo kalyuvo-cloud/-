@@ -1,0 +1,150 @@
+{
+ "project": "saltglass",
+ "path": "projects/games/saltglass",
+ "benchmark": "TEST 4 Game UI",
+ "rounds": [
+  {
+   "round": 2,
+   "date": "2026-12-04",
+   "scores": {
+    "visual_quality": 76,
+    "originality": 74,
+    "art_direction": 79,
+    "typography": 80,
+    "composition": 69,
+    "color": 77,
+    "ui_ux": 73,
+    "motion": 74,
+    "performance": 92,
+    "responsiveness": 66,
+    "accessibility": 67,
+    "technical_quality": 85
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "items",
+     "problem": "Silhouettes read as icon-library shapes, not photograms",
+     "fix": "Global SVG #photo filter (mottled alpha + halo)"
+    },
+    {
+     "severity": "high",
+     "where": "a11y",
+     "problem": "--ink-3 contrast ~3.5:1; slots not focusable; no pointer discard",
+     "fix": "ink-3 .64, focusable slots, right-click/long-press discard, gamepad B"
+    },
+    {
+     "severity": "medium",
+     "where": "colour",
+     "problem": "Warning yellow used for 5 meanings",
+     "fix": "Only discard/overweight"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 3,
+   "date": "2026-12-04",
+   "scores": {
+    "visual_quality": 80,
+    "originality": 79,
+    "art_direction": 82,
+    "typography": 81,
+    "composition": 70,
+    "color": 80,
+    "ui_ux": 79,
+    "motion": 74,
+    "performance": 92,
+    "responsiveness": 60,
+    "accessibility": 74,
+    "technical_quality": 84
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "tablet/mobile",
+     "problem": "Fixed torn frame overlapped content",
+     "fix": "Full-bleed emulsion at ≤980px"
+    },
+    {
+     "severity": "medium",
+     "where": "chart",
+     "problem": "Anisotropic brush filter streaked islands",
+     "fix": "Separate isotropic #coast filter"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 4,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 83,
+    "originality": 84,
+    "art_direction": 84,
+    "typography": 83,
+    "composition": 76,
+    "color": 82,
+    "ui_ux": 80,
+    "motion": 74,
+    "performance": 90,
+    "responsiveness": 72,
+    "accessibility": 76,
+    "technical_quality": 84
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "grid",
+     "problem": "innerHTML rebuild on every move killed CSS transitions",
+     "fix": "Update classes in place"
+    },
+    {
+     "severity": "medium",
+     "where": "a11y",
+     "problem": "aria-live detail panel re-read on every move",
+     "fix": "Short announcements via a status region"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 5,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 85,
+    "originality": 85,
+    "art_direction": 85,
+    "typography": 81,
+    "composition": 80,
+    "color": 83,
+    "ui_ux": 83,
+    "motion": 78,
+    "performance": 92,
+    "responsiveness": 76,
+    "accessibility": 80,
+    "technical_quality": 85
+   },
+   "issues": [
+    {
+     "severity": "medium",
+     "where": "tablet 768–980px",
+     "problem": "Stretched phone layout; empty row; Carried below fold",
+     "fix": "Dedicated two-column tablet layout (grid + side detail, Carried rail)"
+    },
+    {
+     "severity": "low",
+     "where": "motion evidence",
+     "problem": "Stills cannot prove transitions",
+     "fix": "Use visual-eval --video for UI motion"
+    }
+   ],
+   "verdict": "below gate after 3 refinement rounds — escalated"
+  }
+ ],
+ "final": {
+  "verdict": "not shipped",
+  "gate": "FAIL: motion 78, responsiveness 76 (VQ 85 / originality 85 met)"
+ },
+ "evaluator": "independent visual-critic subagent (read-only), rubric documentation/quality-rubric.md; earlier self-scored rounds omitted"
+}

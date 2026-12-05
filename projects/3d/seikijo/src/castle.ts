@@ -47,7 +47,7 @@ function roofSkirt(outer: [number, number], inner: [number, number], rise: numbe
         const u = (i / U) * 2 - 1;
         const [ox, oz] = rectPoint(side, u, outer[0], outer[1]);
         const [ix, iz] = rectPoint(side, u, inner[0], inner[1]);
-        const corner = Math.pow(Math.abs(u), 5);
+        const corner = Math.pow(Math.abs(u), 3.2);
         const y = rise * Math.pow(v, 1.7) + cornerLift * corner * Math.pow(1 - v, 2);
         pos.push(lerp(ox, ix, v), y, lerp(oz, iz, v));
         uvs.push(u * 3, v * 1.4);
@@ -111,7 +111,7 @@ function island() {
   const g = new THREE.LatheGeometry(prof, 120).toNonIndexed();
   const p = g.attributes.position as THREE.BufferAttribute;
   const colors: number[] = [];
-  const cTop = new THREE.Color("#9a9388"), cMoss = new THREE.Color("#2f3b26"), cRock = new THREE.Color("#4a4540"), cDeep = new THREE.Color("#25221f");
+  const cTop = new THREE.Color("#4d4b40"), cMoss = new THREE.Color("#2f3b26"), cRock = new THREE.Color("#4a4540"), cDeep = new THREE.Color("#25221f");
   const v = new THREE.Vector3(), col = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
@@ -170,7 +170,7 @@ export function buildCastle() {
     const outer: [number, number] = [t.half + eave, t.half * 0.85 + eave];
     if (next) {
       const rise = 0.75;
-      const skirt = roofSkirt(outer, [next.half * 0.98, next.half * 0.85 * 0.98], rise, 0.38, roofMat);
+      const skirt = roofSkirt(outer, [next.half * 0.98, next.half * 0.85 * 0.98], rise, 0.72, roofMat);
       skirt.position.y = y - 0.12; root.add(skirt);
       if (i === 1) for (const s of [1, -1]) {
         const gb = gable(1.5, 0.75, 0.7, plaster, roofMat);
@@ -181,7 +181,7 @@ export function buildCastle() {
     } else {
       // top: hip-and-gable roof meeting at a ridge, with gold shachi at both ends
       const rise = 1.25;
-      const top = roofSkirt(outer, [t.half * 0.62, 0.02], rise, 0.45, roofMat);
+      const top = roofSkirt(outer, [t.half * 0.62, 0.02], rise, 0.82, roofMat);
       top.position.y = y - 0.12; root.add(top);
       const ridgeY = y - 0.12 + rise;
       const ridge = new THREE.Mesh(new THREE.BoxGeometry(t.half * 1.3, 0.14, 0.16), wood);
@@ -211,19 +211,19 @@ export function buildCastle() {
 }
 
 /** A ring of torn stone fragments orbiting the island (inner ones faster, like a planetary ring). */
-export function debrisRing(stoneMat: THREE.Material, count = 160) {
+export function debrisRing(stoneMat: THREE.Material, count = 50) {
   const r = rng(5);
   const geo = new THREE.DodecahedronGeometry(1, 0);
   const rockMat = new THREE.MeshStandardMaterial({ color: "#59544e", roughness: 0.95, flatShading: true });
   const mesh = new THREE.InstancedMesh(geo, rockMat, count);
   mesh.castShadow = true; mesh.receiveShadow = true;
   // most of the ring is dressed ishigaki stone torn from the walls (bevelled blocks), with some raw rock among them
-  const blockGeo = new THREE.BoxGeometry(1, 0.55, 0.8, 2, 1, 2);
-  const blocks = new THREE.InstancedMesh(blockGeo, stoneMat, Math.floor(count * 0.65));
+  const blockGeo = new THREE.BoxGeometry(1.5, 0.55, 0.8, 2, 1, 2);
+  const blocks = new THREE.InstancedMesh(blockGeo, stoneMat, 260);
   blocks.castShadow = true;
   const items = Array.from({ length: count + blocks.count }, (_, i) => ({
     rad: 11.5 + Math.pow(r(), 0.7) * 6, ang: r() * Math.PI * 2, y: (r() - 0.5) * (0.5 + r() * 1.0) - 3.2,
-    s: i < count ? 0.04 + Math.pow(r(), 3) * 0.3 : 0.12 + Math.pow(r(), 2) * 0.32,
+    s: i < count ? 0.03 + Math.pow(r(), 3) * 0.08 : 0.1 + Math.pow(r(), 1.6) * 0.34,
     spin: new THREE.Euler(r() * 6, r() * 6, r() * 6), spinRate: (r() - 0.5) * 0.6,
   }));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
@@ -233,7 +233,7 @@ export function debrisRing(stoneMat: THREE.Material, count = 160) {
       const a = it.ang + t * w;
       p.set(Math.cos(a) * it.rad, it.y + Math.sin(a * 2 + it.rad) * 0.15, Math.sin(a) * it.rad);
       if (i < count) e.set(it.spin.x + t * it.spinRate, it.spin.y + t * it.spinRate * 0.7, it.spin.z);
-      else e.set(it.spin.x * 0.08, -a + it.spin.y * 0.1, it.spin.z * 0.08 + t * it.spinRate * 0.05); // blocks keep their course, aligned to the orbit
+      else e.set(it.spin.x * 0.08, -a - Math.PI / 2 + it.spin.y * 0.1, it.spin.z * 0.08 + t * it.spinRate * 0.05); // blocks keep their course, aligned to the orbit
       q.setFromEuler(e); s.setScalar(it.s); m.compose(p, q, s);
       if (i < count) mesh.setMatrixAt(i, m); else blocks.setMatrixAt(i - count, m);
     });

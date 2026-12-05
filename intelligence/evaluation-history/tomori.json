@@ -1,0 +1,78 @@
+{
+ "project": "tomori",
+ "path": "projects/video/tomori",
+ "benchmark": "TEST 2 Cinematic Video",
+ "rounds": [
+  {
+   "round": 1,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 84,
+    "originality": 87,
+    "art_direction": 88,
+    "typography": 83,
+    "composition": 85,
+    "color": 88,
+    "motion": 85,
+    "cinematic": 84,
+    "technical_quality": 82
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "shot 3 lens",
+     "problem": "Fresnel lens read as flat concentric rings (a target)",
+     "fix": "Stepped prism rings: bright outer bevel, dark seams, alternate-ring refraction bending the beam"
+    },
+    {
+     "severity": "medium",
+     "where": "title lock",
+     "problem": "Clock hand crossed 灯 and the O of TOMORI",
+     "fix": "Fade the hand out 35.6–36.4s"
+    },
+    {
+     "severity": "medium",
+     "where": "audio",
+     "problem": "Sawtooth foghorn chords close to a trailer 'hit' (DNA prohibition)",
+     "fix": "Soft triangle fifth, lowpass 380Hz, lower gain"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 2,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 85,
+    "originality": 87,
+    "art_direction": 84,
+    "typography": 85,
+    "composition": 85,
+    "color": 88,
+    "motion": 85,
+    "cinematic": 85,
+    "technical_quality": 82
+   },
+   "issues": [
+    {
+     "severity": "medium",
+     "where": "0–12s",
+     "problem": "In 2s contact frames, credit afterglows read like plain opacity fades; opening frames similar",
+     "fix": "Add a horizon flash or swell event per credit; vary rain angle/length/depth blur"
+    },
+    {
+     "severity": "low",
+     "where": "lens",
+     "problem": "Uniform ring spacing still slightly sonar-like",
+     "fix": "Vary ring width/brightness, drifting highlight"
+    }
+   ],
+   "verdict": "ship (gate met at the threshold)"
+  }
+ ],
+ "final": {
+  "verdict": "ship",
+  "gate": "all items >= 80, visual_quality 85 & originality 87: passed (visual exactly at threshold)"
+ },
+ "evaluator": "independent visual-critic subagent (read-only), rubric documentation/quality-rubric.md; earlier self-scored rounds omitted"
+}

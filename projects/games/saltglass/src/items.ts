@@ -35,7 +35,7 @@ function coral(x = 50, y = 96, a = -90, len = 24, depth = 0): string {
 }
 function shell() {
   let p = "M50 50";
-  for (let t = 0; t < 4.2 * Math.PI; t += 0.15) { const rr = 1.6 * Math.exp(0.19 * t); p += ` L${f(50 + Math.cos(t) * rr)} ${f(50 + Math.sin(t) * rr)}`; }
+  for (let t = 0; t < 4.2 * Math.PI; t += 0.15) { const rr = 2.5 * Math.exp(0.19 * t); p += ` L${f(50 + Math.cos(t) * rr)} ${f(50 + Math.sin(t) * rr)}`; }
   return `<path d="${p}" stroke="#fff" stroke-width="3" fill="none"/><path d="M50 50 ${p.slice(6)} Z" opacity=".55"/>`;
 }
 function skeletonLeaf() {

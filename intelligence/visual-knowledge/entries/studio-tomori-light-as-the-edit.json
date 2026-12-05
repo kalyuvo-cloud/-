@@ -1,0 +1,37 @@
+{
+  "id": "studio-tomori-light-as-the-edit",
+  "title": "Light as the edit: credits that exist only where a moving light falls",
+  "category": "Video",
+  "style": [
+    "Cinematic",
+    "Minimal"
+  ],
+  "quality": "Stylized",
+  "tags": [
+    "title-sequence",
+    "typography",
+    "light",
+    "shader",
+    "motion"
+  ],
+  "source": {
+    "type": "studio",
+    "author": "Ultimate Creative Studio — TOMORI (TEST 2)",
+    "accessed": "2026-12-05"
+  },
+  "analysis": {
+    "layout": "Pivot off-frame right; credits on the left third so the wedge enters like a blade",
+    "color": "Monochrome night + one 2700K lamp colour; nothing else",
+    "motion": "A mechanism never eases: constant rotation; rhythm comes from the rotation period (4.3s) not from cuts",
+    "typography": "Text is a mask multiplied by beam core + an angular afterimage trail exp(-angleBehind/k)"
+  },
+  "key_insight": "Let one moving light both reveal and pace the type: darkness between passes is the cut, the afterimage is the transition.",
+  "techniques": [
+    "angle-since-beam trail (pure function of time, no history buffer)",
+    "sweep-progress mask so a slow trail never pre-lights unswept text",
+    "one motif transformed: beam → Fresnel lens → clock hand → title"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-05"
+}

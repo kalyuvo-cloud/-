@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TOMORI 灯守 — title sequence</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #f4ead8; font: 13px system-ui; }
+    canvas#film { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; margin: auto; position: absolute; inset: 0; }
+    .ui { position: fixed; left: 16px; bottom: 12px; display: flex; gap: 12px; align-items: center; opacity: .7; }
+    .ui button { font: inherit; color: inherit; background: none; border: 1px solid #f4ead855; padding: 4px 10px; cursor: pointer; }
+    body.render .ui { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="film" width="1920" height="1080" aria-label="Title sequence for the film TOMORI"></canvas>
+  <div class="ui"><button id="play">Play with sound</button><span id="tc">00:00:00</span><span>Space play/pause · ←→ scrub</span></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

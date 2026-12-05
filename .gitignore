@@ -16,3 +16,6 @@ assets/**/*.wav
 assets/**/*.blend
 assets/**/*.psd
 assets/**/*.aep
+
+# rendered video output (re-render with npm run render)
+projects/**/out/

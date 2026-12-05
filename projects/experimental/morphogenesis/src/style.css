@@ -56,3 +56,8 @@ kbd { font: inherit; padding: 0 0.3em; border: 1px solid currentColor; border-ra
 .fallback { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; font-size: 0.9rem; }
 .reticle { position: fixed; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 1.5px solid var(--ink); border-radius: 50%; pointer-events: none; z-index: 3; box-shadow: 0 0 0 3px var(--paper); }
 .reticle[hidden] { display: none; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 720px) {
+  .sep { display: none; } .nowrap { display: block; }
+  .species button { font-size: 13px; min-height: 44px; padding: 0 4px; }
+}

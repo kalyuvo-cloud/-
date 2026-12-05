@@ -1,0 +1,105 @@
+{
+ "project": "morphogenesis",
+ "path": "projects/experimental/morphogenesis",
+ "benchmark": "TEST 5 Experimental Art",
+ "rounds": [
+  {
+   "round": 9,
+   "date": "2026-12-04",
+   "scores": {
+    "visual_quality": 82,
+    "originality": 82,
+    "art_direction": 81,
+    "typography": 84,
+    "composition": 82,
+    "color": 72,
+    "ui_ux": 80,
+    "motion": 80,
+    "performance": 84,
+    "responsiveness": 79,
+    "accessibility": 80,
+    "technical_quality": 83
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "colour",
+     "problem": "Colour roles unreadable; chrome look",
+     "fix": "Umber vs indigo bodies; slope-gated film"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 10,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 79,
+    "originality": 78,
+    "art_direction": 80,
+    "typography": 79,
+    "composition": 80,
+    "color": 73,
+    "ui_ux": 80,
+    "motion": 80,
+    "performance": 84,
+    "responsiveness": 77,
+    "accessibility": 78,
+    "technical_quality": 83
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "colour",
+     "problem": "Indigo/umber too close; lime film outline; blur halos",
+     "fix": "Push bodies apart, film −50%, shadow 0.28→0.12"
+    },
+    {
+     "severity": "medium",
+     "where": "mobile",
+     "problem": "Subtitle '·' orphan; small species targets",
+     "fix": "Line break, 13px / 44px targets"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 11,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 80,
+    "originality": 78,
+    "art_direction": 81,
+    "typography": 78,
+    "composition": 80,
+    "color": 78,
+    "ui_ux": 81,
+    "motion": 80,
+    "performance": 84,
+    "responsiveness": 79,
+    "accessibility": 80,
+    "technical_quality": 83
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "opening",
+     "problem": "Iteration-0 hero is a generic bold grotesk; RD-on-type is a known move",
+     "fix": "Open with growth already started; custom letterforms"
+    },
+    {
+     "severity": "medium",
+     "where": "colour",
+     "problem": "Indigo strands have soft halos vs crisp umber; indigo floods mobile",
+     "fix": "Same edge threshold for both; cap drawn seed"
+    }
+   ],
+   "verdict": "below gate after 3 refinement rounds — escalated"
+  }
+ ],
+ "final": {
+  "verdict": "not shipped",
+  "gate": "FAIL: VQ 80, originality 78"
+ },
+ "evaluator": "independent visual-critic subagent (read-only), rubric documentation/quality-rubric.md; earlier self-scored rounds omitted"
+}

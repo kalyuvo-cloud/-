@@ -1,0 +1,120 @@
+{
+ "project": "seikijo",
+ "path": "projects/3d/seikijo",
+ "benchmark": "TEST 3 Interactive 3D",
+ "rounds": [
+  {
+   "round": 6,
+   "date": "2026-12-04",
+   "scores": {
+    "visual_quality": 76,
+    "originality": 72,
+    "art_direction": 78,
+    "typography": 80,
+    "composition": 77,
+    "color": 79,
+    "ui_ux": 78,
+    "motion": 70,
+    "quality_3d": 75,
+    "performance": 82,
+    "responsiveness": 80,
+    "accessibility": 80,
+    "technical_quality": 84
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "tenshu",
+     "problem": "Generic-looking keep",
+     "fix": "Roof tile ridges, stronger sori, uneven windows"
+    },
+    {
+     "severity": "medium",
+     "where": "ring",
+     "problem": "Reads as asteroids",
+     "fix": "Ishigaki blocks"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 7,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 74,
+    "originality": 70,
+    "art_direction": 76,
+    "typography": 80,
+    "composition": 74,
+    "color": 75,
+    "ui_ux": 78,
+    "motion": 70,
+    "quality_3d": 73,
+    "performance": 82,
+    "responsiveness": 78,
+    "accessibility": 80,
+    "technical_quality": 84
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "island/rim",
+     "problem": "Pale island top + hard rim light read as snow",
+     "fix": "#4d4b40 top, rim #9fb4d8 0.6 behind-left"
+    },
+    {
+     "severity": "medium",
+     "where": "roofs",
+     "problem": "Little curvature",
+     "fix": "Corner lift ~2x, broader curve"
+    }
+   ],
+   "verdict": "refine"
+  },
+  {
+   "round": 8,
+   "date": "2026-12-05",
+   "scores": {
+    "visual_quality": 76,
+    "originality": 72,
+    "art_direction": 77,
+    "typography": 80,
+    "composition": 75,
+    "color": 76,
+    "ui_ux": 78,
+    "motion": 70,
+    "quality_3d": 76,
+    "performance": 80,
+    "responsiveness": 79,
+    "accessibility": 80,
+    "technical_quality": 84
+   },
+   "issues": [
+    {
+     "severity": "high",
+     "where": "castle materials",
+     "problem": "Flat plaster, featureless black roofs, uniformly lit windows",
+     "fix": "Tile ribbing normal map, plaster AO/dirt, uneven window light"
+    },
+    {
+     "severity": "high",
+     "where": "concept",
+     "problem": "No single narrative variable; originality capped",
+     "fix": "Orbital phase → day/night → lanterns"
+    },
+    {
+     "severity": "medium",
+     "where": "UI",
+     "problem": "Debris overlaps hint text",
+     "fix": "Keep debris out of UI zones"
+    }
+   ],
+   "verdict": "below gate after 3 refinement rounds — escalated"
+  }
+ ],
+ "final": {
+  "verdict": "not shipped",
+  "gate": "FAIL: VQ 76, originality 72"
+ },
+ "evaluator": "independent visual-critic subagent (read-only), rubric documentation/quality-rubric.md; earlier self-scored rounds omitted"
+}

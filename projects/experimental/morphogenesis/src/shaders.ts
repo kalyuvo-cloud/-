@@ -101,7 +101,7 @@ void main(){
   vec2 toL = normalize(uLight) * uTexel * .9;
   float occ = 0.;
   for (int i = 1; i <= 3; i++) occ = max(occ, (H(uv + toL * float(i)) - h) * (1. - float(i) * .22));
-  float shadow = 1. - smoothstep(0., .3, occ) * .28;
+  float shadow = 1. - smoothstep(0., .3, occ) * .12;
 
   // paper with fibre
   float fibre = noise(uv * uRes * vec2(.08, .6)) * .5 + noise(uv * uRes * .25) * .5;
@@ -111,11 +111,11 @@ void main(){
   // the organism: dark nacre body; structural colour lives on its slopes and sweeps as the lamp circles
   float origin = texture(uState, uv).a;
   float mine = smoothstep(.15, .55, origin);
-  vec3 body = mix(vec3(.30, .20, .12), vec3(.04, .06, .17), mine); // title: warm umber · visitor: deep indigo // title: warm bronze-graphite · visitor: indigo nacre
+  vec3 body = mix(vec3(.35, .22, .12), vec3(.12, .18, .44), mine); // title: warm umber · visitor: deep indigo // title: warm bronze-graphite · visitor: indigo nacre
   float phase = h * .7 + slope * .35 + dot(n.xy, uLight) * .18 + mix(.05, .5, mine) + uTime * .004; // title film gold-magenta, visitor film blue-green
   vec3 irid = film(phase);
   vec3 col = mix(paper * shadow, body * (.55 + .6 * diff), h * .86);
-  float filmW = mix(.28, .8, mine) * smoothstep(.25, .7, slope);       // structural colour only on steep slopes; restrained on title matter
+  float filmW = mix(.14, .42, mine) * smoothstep(.3, .75, slope);       // structural colour only on steep slopes; restrained on title matter
   col = mix(col, irid * (.35 + .75 * diff), clamp(filmW * h, 0., .8) * uLife);
   col += spec * h * .3 * smoothstep(.3, .6, texture(uState, uv).g);   // no glare on the thin fringe (the old centre smear)
 

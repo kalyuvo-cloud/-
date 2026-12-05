@@ -1,0 +1,37 @@
+{
+  "id": "studio-saltglass-photogram-filter",
+  "title": "Photogram filter: icons that read as sun exposures, not clip art",
+  "category": "Game",
+  "style": [
+    "Editorial",
+    "Handmade"
+  ],
+  "quality": "Stylized",
+  "tags": [
+    "game-ui",
+    "inventory",
+    "svg-filter",
+    "texture",
+    "cyanotype"
+  ],
+  "source": {
+    "type": "studio",
+    "author": "Ultimate Creative Studio — Saltglass (TEST 4)",
+    "accessed": "2026-12-05"
+  },
+  "analysis": {
+    "layout": "Carried column · 5×4 satchel · specimen sheet; mobile turns the sheet into a sticky bottom sheet",
+    "color": "Prussian blue field, one white ink, a single warning colour used only for destructive states",
+    "motion": "Focus 'develops' a print (blur 3px→0, opacity .45→1, 260ms); update cells in place so transitions actually play",
+    "typography": "IM Fell English (voice) + IBM Plex Mono (data)"
+  },
+  "key_insight": "A flat silhouette becomes a photogram when its alpha is mottled by low-frequency noise and it carries a soft halo — one SVG filter applied to every icon gives the whole UI its material.",
+  "techniques": [
+    "feTurbulence → feColorMatrix alpha (-1.3a+1.45) → feComposite in → merge with 2.4px blurred halo",
+    "restrict the accent colour to one meaning (danger) to make it legible",
+    "never re-render a focusable grid with innerHTML on every move"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-05"
+}

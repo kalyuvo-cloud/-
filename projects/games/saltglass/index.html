@@ -6,12 +6,25 @@
   <title>Saltglass — Satchel</title>
   <meta name="description" content="Game UI benchmark: the satchel of a sun-print botanist, designed as a cyanotype." />
   <meta name="theme-color" content="#0f3260" />
+  <script>document.documentElement.classList.add("fonts-pending")</script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" width="0" height="0">
     <filter id="brush" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.035" numOctaves="4" seed="4" result="n" />
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="38" xChannelSelector="R" yChannelSelector="G" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.07" numOctaves="4" seed="4" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="46" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <filter id="coast" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="11" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <filter id="photo" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="3" result="n" />
+      <feColorMatrix in="n" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.3 1.45" result="m" />
+      <feComposite in="SourceGraphic" in2="m" operator="in" result="mott" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="halo" />
+      <feComponentTransfer in="halo" result="h2"><feFuncA type="linear" slope=".5" /></feComponentTransfer>
+      <feMerge><feMergeNode in="h2" /><feMergeNode in="mott" /></feMerge>
     </filter>
     <filter id="fibre"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" /><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0" /></filter>
     <filter id="mottle"><feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="3" seed="8" /><feColorMatrix values="0 0 0 0 .02  0 0 0 0 .1  0 0 0 0 .2  0 0 0 .55 -.1" /></filter>
@@ -45,6 +58,8 @@
         <aside class="equip" aria-label="Equipped">
           <h2 class="label">Carried</h2>
           <ul class="equip__list" id="equip"></ul>
+          <h2 class="label equip__sub">Carried qualities</h2>
+          <dl class="totals" id="totals" aria-label="Carried qualities"></dl>
         </aside>
 
         <section class="bag" aria-label="Satchel contents">
@@ -58,13 +73,13 @@
           </div>
         </section>
 
-        <article class="detail" id="detail" aria-live="polite"></article>
+        <article class="detail" id="detail"></article>
       </section>
 
       <section class="page" id="panel-herbarium" role="tabpanel" aria-labelledby="tab-herbarium" hidden>
         <h2 class="page__title">Herbarium <span lang="ja">標本帳</span></h2>
-        <p class="page__sub">Plates exposed this voyage. Unprinted plates wait for a specimen.</p>
-        <div class="plates" id="plates"></div>
+        <p class="page__sub" id="plateNote">Plates exposed this voyage. Unprinted plates wait for a specimen.</p>
+        <div class="herb"><div class="plates" id="plates" role="grid" aria-label="Plates, 5 columns. Arrow keys to browse."></div><figure class="herb__big" id="plateBig" aria-hidden="true"></figure></div>
       </section>
 
       <section class="page" id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden>
@@ -75,7 +90,26 @@
             <path d="M0 230 H900 M450 0 V460" stroke-dasharray="2 6" />
             <circle cx="450" cy="230" r="200" stroke-dasharray="1 5" /><circle cx="450" cy="230" r="120" stroke-dasharray="1 5" />
           </g>
-          <g fill="#eef4ff" fill-opacity=".9" filter="url(#brush)">
+          <g class="chart__shoal" filter="url(#coast)"><g stroke-width="44" stroke-opacity=".07">
+            <path d="M120 170 q40 -60 110 -30 q60 30 30 90 q-40 60 -110 40 q-60 -30 -30 -100z" />
+            <path d="M330 300 q30 -40 90 -20 q40 20 10 60 q-50 30 -90 10 q-30 -20 -10 -50z" />
+            <path d="M520 110 q60 -40 120 0 q30 40 -20 70 q-70 20 -100 -20z" />
+            <path d="M650 260 q70 -30 130 20 q30 50 -30 90 q-80 30 -120 -20 q-20 -50 20 -90z" />
+            <path d="M420 190 q14 -10 26 0 q6 14 -10 18 q-18 2 -16 -18z" />
+          </g><g stroke-width="22" stroke-opacity=".1">
+            <path d="M120 170 q40 -60 110 -30 q60 30 30 90 q-40 60 -110 40 q-60 -30 -30 -100z" />
+            <path d="M330 300 q30 -40 90 -20 q40 20 10 60 q-50 30 -90 10 q-30 -20 -10 -50z" />
+            <path d="M520 110 q60 -40 120 0 q30 40 -20 70 q-70 20 -100 -20z" />
+            <path d="M650 260 q70 -30 130 20 q30 50 -30 90 q-80 30 -120 -20 q-20 -50 20 -90z" />
+            <path d="M420 190 q14 -10 26 0 q6 14 -10 18 q-18 2 -16 -18z" />
+          </g><g stroke-width="8" stroke-opacity=".22" stroke-dasharray="2 5">
+            <path d="M120 170 q40 -60 110 -30 q60 30 30 90 q-40 60 -110 40 q-60 -30 -30 -100z" />
+            <path d="M330 300 q30 -40 90 -20 q40 20 10 60 q-50 30 -90 10 q-30 -20 -10 -50z" />
+            <path d="M520 110 q60 -40 120 0 q30 40 -20 70 q-70 20 -100 -20z" />
+            <path d="M650 260 q70 -30 130 20 q30 50 -30 90 q-80 30 -120 -20 q-20 -50 20 -90z" />
+            <path d="M420 190 q14 -10 26 0 q6 14 -10 18 q-18 2 -16 -18z" />
+          </g></g>
+          <g fill="#eef4ff" fill-opacity=".9" filter="url(#coast)">
             <path d="M120 170 q40 -60 110 -30 q60 30 30 90 q-40 60 -110 40 q-60 -30 -30 -100z" />
             <path d="M330 300 q30 -40 90 -20 q40 20 10 60 q-50 30 -90 10 q-30 -20 -10 -50z" />
             <path d="M520 110 q60 -40 120 0 q30 40 -20 70 q-70 20 -100 -20z" />
@@ -83,33 +117,39 @@
             <path d="M420 190 q14 -10 26 0 q6 14 -10 18 q-18 2 -16 -18z" />
           </g>
           <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#eef4ff" letter-spacing="1.5">
-            <text x="150" y="285">SALTMARSH</text><text x="340" y="380">LANTERN KEY</text><text x="540" y="210">THE GREENHOUSE (40 FTM)</text><text x="680" y="400">EBB HOLLOW</text>
+            <g class="isle" tabindex="-1" role="button" data-note="Where the sea-aster grows. Three plates printed here, all at slack water."><text x="150" y="285">SALTMARSH</text></g><g class="isle" tabindex="-1" role="button" data-note="The lantern was found here, still glowing, in a rock pool with no way in."><text x="340" y="380">LANTERN KEY</text></g><g class="isle" tabindex="-1" role="button" data-note="Forty fathoms down. The key in the satchel opens its door."><text x="540" y="210">THE GREENHOUSE (40 FTM)</text></g><g class="isle" tabindex="-1" role="button" data-note="You are here. The tide leaves at dusk and comes back with things."><text x="680" y="400">EBB HOLLOW</text></g>
           </g>
-          <g class="chart__you"><circle cx="720" cy="300" r="7" fill="#e9c46a" /><circle cx="720" cy="300" r="16" fill="none" stroke="#e9c46a" /></g>
+          <g class="chart__you"><circle cx="720" cy="300" r="6" fill="#eef4ff" /><circle cx="720" cy="300" r="15" fill="none" stroke="#eef4ff" stroke-dasharray="3 3" /></g>
           <path d="M720 300 C640 250 520 260 450 205" stroke="#eef4ff" stroke-width="1.5" stroke-dasharray="4 6" fill="none" />
         </svg>
+        <p class="chart__note" id="chartNote" aria-live="polite">Use ← → to visit each island.</p>
       </section>
 
-      <section class="page" id="panel-journal" role="tabpanel" aria-labelledby="tab-journal" hidden>
+      <section class="page page--journal" id="panel-journal" role="tabpanel" aria-labelledby="tab-journal" hidden>
+        <div>
         <h2 class="page__title">Journal <span lang="ja">日誌</span></h2>
         <ol class="journal">
           <li><time>Day 41 · low water</time><p>The compass turned toward the greenhouse again. I did not tell it I had lost anything.</p></li>
           <li><time>Day 39 · flood</time><p>Printed the sea-aster for forty minutes. The plate came out the blue of the hour before rain.</p></li>
           <li><time>Day 36 · slack</time><p>Traded six pearls for a loupe ground from greenhouse glass. Through it the kelp has handwriting.</p></li>
         </ol>
+        </div>
+        <figure class="journal__plate" id="journalPlate"></figure>
       </section>
     </main>
 
     <footer class="actions" id="actions">
-      <p><kbd>↑↓←→</kbd> Move</p>
-      <p><kbd>Enter</kbd> <span id="actEquip">Equip</span></p>
-      <p><kbd>X</kbd> Discard</p>
+      <p class="sat"><kbd>↑↓←→</kbd> Move</p>
+      <p class="sat"><kbd>Enter</kbd> <span id="actEquip">Equip</span></p>
+      <p class="sat"><kbd>X</kbd> <span id="actDiscard">Discard</span></p>
+      <p class="nosat"><kbd>↑↓←→</kbd> Browse</p>
       <p><kbd>Q</kbd><kbd>E</kbd> Pages</p>
-      <p><kbd>M</kbd> <span id="actSound">Sound on</span></p>
+      <p><button class="linkbtn" id="btnSound"><kbd>M</kbd> <span id="actSound">Sound on</span></button></p>
     </footer>
   </div>
 
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
+  <p class="sr" id="sr" role="status" aria-live="polite"></p>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

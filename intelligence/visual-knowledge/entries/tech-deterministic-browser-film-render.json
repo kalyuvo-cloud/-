@@ -1,0 +1,37 @@
+{
+  "id": "tech-deterministic-browser-film-render",
+  "title": "Deterministic browser film render: renderFrame(n) → Playwright → ffmpeg",
+  "category": "Video",
+  "style": [
+    "Cinematic"
+  ],
+  "quality": "Realistic",
+  "tags": [
+    "video",
+    "pipeline",
+    "webgl",
+    "ffmpeg",
+    "playwright",
+    "audio"
+  ],
+  "source": {
+    "type": "studio",
+    "author": "Ultimate Creative Studio — TOMORI (TEST 2)",
+    "accessed": "2026-12-05"
+  },
+  "analysis": {
+    "layout": "n/a",
+    "color": "Encode with -tune grain and add per-frame grain in the shader to hide banding in near-black gradients",
+    "motion": "All animation is a pure function of t = n / fps, so capture is independent of GPU speed (SwiftShader: ~0.3s/frame at 1080p)",
+    "typography": "Text drawn to a 2D canvas per frame and uploaded as a texture"
+  },
+  "key_insight": "If every frame is a pure function of its index, the browser becomes a licence-free offline renderer; Remotion is only needed when React composition or its tooling pays for itself.",
+  "techniques": [
+    "window.renderFrame(n) returns canvas.toDataURL",
+    "image2pipe into libx264 crf16 yuv420p",
+    "OfflineAudioContext score rendered on the same clock, muxed as AAC"
+  ],
+  "evaluation": null,
+  "status": "active",
+  "added": "2026-12-05"
+}
