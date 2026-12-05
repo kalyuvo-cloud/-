@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.6.0] — 2026-12-05 — PHASE 6: ORIGIN EDITOR
+### Added
+- EDITOR 画面（`src/screens/EditorScreen.tsx`, `src/components/editor/*`）: 収録から編集プロジェクトを作成、素材ビン、プレビュー、タイムライン（映像・テロップ・字幕・音声）、インスペクタ（選択 / 字幕 / 音声 / 書き出し）、キーボード操作（Space / S / I / O / T / ←→ / Ctrl+Z）
+- 編集データ（`shared/edit.ts`）: クリップ・トランジション・映像差し替え・字幕・音声アイテム・ミックス・録画トラックの役割、タイムライン計算、Shorts の切り抜き（`layoutRects`）
+- 字幕（`shared/subtitles.ts`）: 意味のまとまりでの分割（禁則・助詞・英単語を保つ）、読む速さでの時間割り付け、SRT 読み書き、ASS 生成（強調色・透かし）
+- 書き出し（`server/edit-render.ts`, `server/editor.ts`）: FFmpeg 1 回の filter graph で映像・音声・字幕を合成。YouTube 1920×1080 / Shorts 1080×1920、30fps、H.264 + AAC。DRAFT（透かし）、Premiere / AE 用パッケージ（字幕なし版・stem WAV・SRT / ASS・クレジット・README）、出力の ffprobe 検証
+- `/api/edit/*`（プロジェクト CRUD・確認・書き出し・ジョブ・プロキシ・録画の Range 配信）、`edit-jobs` / `edit-changed` メッセージ
+- 音声素材: `ASSETS/AUDIO/{BGM,SFX,AMBIENCE,VOICE}`（mp3 / wav / m4a / aac / ogg / flac）。VISUAL LIBRARY で試聴・メタデータ編集
+- `.env`: `ORIGIN_EXPORT_DIR`（既定 `EXPORTS/`、Git 管理外）
+- テスト 23 件追加（計 95 件）。リレー統合テストは本物の FFmpeg で書き出して ffprobe で検証
+### Safety
+- 公開不可の素材（収録中に ON AIR したものを含む）があると本番の書き出しをブロック（DRAFT は可、透かし入り）
+- OBS で録画中は書き出し・変換を開始しない（録画を優先）。空き容量が少ないときも開始しない
+- 書き出しはファイルを作るだけで、公開（アップロード）はしない。プロジェクトの削除は確認つきで `.trash` へ移動
+
 ## [0.5.0] — 2026-12-04 — PHASE 5: AI INTEGRATION
 ### Added
 - AI 解析（`server/ai.ts`, `server/ai-prompt.ts`, `shared/ai.ts`）: 操作者が貼り付けた会話を Claude API で解析し、テーマ・キーワード・概念・雰囲気・切替判定・出典確認が必要な主張を出力。切替が必要なら映像（SceneCommand・テロップ・図解・素材）を提案キューへ

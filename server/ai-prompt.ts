@@ -105,7 +105,8 @@ export function buildUserMessage(ctx: PromptContext): string {
     graphic: ctx.graphic ? `${ctx.graphic.kind}: ${ctx.graphic.title}` : null,
   }
   // 公開可能な素材を優先して最大 60 件（ファイル名・メタデータのみ。素材そのものは送らない）
-  const assets = [...ctx.assets]
+  const assets = ctx.assets
+    .filter((a) => a.kind !== 'audio')
     .sort((a, b) => Number(b.publishable) - Number(a.publishable) || Number(b.favorite) - Number(a.favorite))
     .slice(0, 60)
     .map((a) => ({ id: a.id, title: a.title || a.filename, category: a.category, tags: a.tags.slice(0, 8), kind: a.kind, nature: a.nature, publishable: a.publishable }))

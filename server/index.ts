@@ -9,6 +9,7 @@
  * - OBS WebSocket へはここだけが接続する（パスワードは .env の OBS_WS_PASSWORD）
  * - 録画メタデータと録画中の映像切替ログを data/recordings.json に保存
  * - ORIGIN DIRECTOR: 演出モード・提案キュー（data/director.json）、シーンリスト・保存図解（data/library.json）
+ * - ORIGIN EDITOR（PHASE 6）: 編集プロジェクト（data/edits/）と FFmpeg 書き出し（EXPORTS/）（server/editor.ts）
  * - AI 解析（PHASE 5）: 操作者が入力した会話テキストを Claude API で解析し、提案キューへ（server/ai.ts）
  */
 import { createServer } from 'node:http'
@@ -26,6 +27,7 @@ import { AssetLibrary } from './assets.ts'
 import { createAssetRoutes } from './http-assets.ts'
 import { Director, DirectorError } from './director.ts'
 import { createLibraryRoutes, LibraryStore } from './library.ts'
+import { EditorService } from './editor.ts'
 import { AiDirector, AiError, type Effort } from './ai.ts'
 import { isAiAction } from '../shared/ai.ts'
 
@@ -161,6 +163,17 @@ const ai = new AiDirector({
   onNotice: (level, message) => broadcast({ type: 'notice', level, message }, 'control'),
 })
 
+const editor = new EditorService({
+  dataDir: DATA_DIR,
+  exportDir: resolve(process.env.ORIGIN_EXPORT_DIR ?? 'EXPORTS'),
+  assets,
+  recordings: () => recordings.list(),
+  isRecording: () => obs.getStatus().recording.active,
+  onJobs: (jobs) => broadcast({ type: 'edit-jobs', jobs }, 'control'),
+  onProjectChanged: (id, rev) => broadcast({ type: 'edit-changed', id, rev }, 'control'),
+})
+const editorRoutes = editor.routes()
+
 const library = new LibraryStore(resolve(DATA_DIR, 'library.json'))
 const libraryRoutes = createLibraryRoutes(library, (rev) => broadcast({ type: 'library-changed', rev }, 'control'))
 
@@ -169,6 +182,7 @@ const libraryRoutes = createLibraryRoutes(library, (rev) => broadcast({ type: 'l
 const http = createServer(async (req, res) => {
   if (await assetRoutes(req, res)) return
   if (await libraryRoutes(req, res)) return
+  if (await editorRoutes(req, res)) return
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
     res.end(
@@ -249,6 +263,7 @@ wss.on('connection', (ws, req) => {
         send(ws, { type: 'recordings', recordings: recordings.list().slice(0, 50) })
         send(ws, { type: 'director', status: director.status() })
         send(ws, { type: 'ai', status: ai.status() })
+        send(ws, { type: 'edit-jobs', jobs: editor.jobList() })
       }
       broadcast(peers())
       return
@@ -332,6 +347,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, () => {
     director.dispose()
     ai.dispose()
+    editor.dispose()
     void obs.stop().finally(() => process.exit(0))
     setTimeout(() => process.exit(0), 1000).unref()
   })

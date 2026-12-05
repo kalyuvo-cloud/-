@@ -25,7 +25,9 @@
 - 素材は `ASSETS/`（Git 管理外）、メタデータは素材の隣の `.meta.json`。素材の性質（nature）で出力ラベルが決まる。未設定を観測扱いしない。
 - 権利未確認の素材は「公開不可」。収録は止めず警告し、公開前（書き出し）でブロックする。
 - 素材 API の書き込みは `X-Origin-Studio: 1` ヘッダー必須。UI から素材ファイルを削除しない。
-- テストでリレーを起動するときは `ORIGIN_ASSETS_DIR` / `ORIGIN_DATA_DIR` を一時ディレクトリにする。
+- 編集（PHASE 6）は `server/editor.ts`（/api/edit・ジョブ）と `server/edit-render.ts`（FFmpeg コマンド生成）。書き出しは 1 本ずつ、OBS 録画中は開始しない。公開不可の素材（収録中に ON AIR したものを含む）があれば本番の書き出しをブロックし、DRAFT は透かしを必ず入れる。録画・素材ファイルを EDITOR から変更・削除しない。プロジェクト削除は `.trash` へ。プレビューと書き出しの切り抜きは `layoutRects()` を共有する。
+- Claude 画面の音（録画トラック）と生成した AI 音声は別の役割として扱う（§9-3）。音声認識・音声合成は未実装（NotYet）。
+- テストでリレーを起動するときは `ORIGIN_ASSETS_DIR` / `ORIGIN_DATA_DIR` / `ORIGIN_EXPORT_DIR` を一時ディレクトリにする。
 - `shared/` はブラウザと Node 双方から読むため依存ライブラリを持たない。TS は erasable syntax のみ（Node の type stripping で直接実行）。
 
 ## コーディング規約

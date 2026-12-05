@@ -189,7 +189,7 @@ export class AssetLibrary {
   /** サムネイル（480px 幅 JPEG）のパス。生成できない場合は null */
   async thumbnail(id: string): Promise<string | null> {
     const a = this.assets.get(id)
-    if (!a || !this.ffmpeg) return null
+    if (!a || !this.ffmpeg || a.kind === 'audio') return null
     mkdirSync(this.thumbDir, { recursive: true })
     const out = join(this.thumbDir, `${id}-${Date.parse(a.modified)}.jpg`)
     if (existsSync(out)) return out

@@ -66,7 +66,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       })
     for (const b of BUILTIN_GRAPHICS) gfx(`g_${b.id}`, b.graphic, b.label)
     for (const g of lib?.graphics ?? []) gfx(`g_${g.id}`, g.graphic, g.graphic.title)
-    for (const a of assets) {
+    for (const a of assets.filter((x) => x.kind !== 'audio')) {
       const issue = a.publishable ? '' : ' ・ 公開不可'
       out.push({
         id: `a_${a.id}`,

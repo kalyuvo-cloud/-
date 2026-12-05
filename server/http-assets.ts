@@ -26,6 +26,12 @@ const MIME: Record<string, string> = {
   m4v: 'video/mp4',
   webm: 'video/webm',
   mov: 'video/quicktime',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  ogg: 'audio/ogg',
+  flac: 'audio/flac',
 }
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
@@ -35,12 +41,12 @@ export interface AssetRoutesOptions {
   onChange?: () => void
 }
 
-function json(res: ServerResponse, status: number, body: unknown) {
+export function json(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(JSON.stringify(body))
 }
 
-async function readJson(req: IncomingMessage, limit = 64 * 1024): Promise<unknown> {
+export async function readJson(req: IncomingMessage, limit = 64 * 1024): Promise<unknown> {
   let size = 0
   const chunks: Buffer[] = []
   for await (const c of req) {
@@ -55,7 +61,7 @@ async function readJson(req: IncomingMessage, limit = 64 * 1024): Promise<unknow
   }
 }
 
-function assertWritable(req: IncomingMessage) {
+export function assertWritable(req: IncomingMessage) {
   const origin = req.headers.origin
   if (req.headers['x-origin-studio'] !== '1') throw new HttpError(403, 'forbidden')
   if (origin && !LOCAL_ORIGIN.test(origin)) throw new HttpError(403, 'origin not allowed')
@@ -124,7 +130,7 @@ export function createAssetRoutes(lib: AssetLibrary, opts: AssetRoutesOptions) {
 }
 
 /** ファイル送信（Range 対応） */
-async function sendFile(req: IncomingMessage, res: ServerResponse, file: string, type: string) {
+export async function sendFile(req: IncomingMessage, res: ServerResponse, file: string, type: string) {
   let st
   try {
     st = await stat(file)

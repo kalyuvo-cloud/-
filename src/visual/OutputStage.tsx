@@ -122,7 +122,9 @@ export function OutputStage({ state, width, height, showCgLabel = true, onReport
       let prepared: Prepared | null = null
       if (assetChanged && assetId) {
         try {
-          prepared = await layer.prepare(await fetchAsset(assetId))
+          const info = await fetchAsset(assetId)
+          if (info.kind === 'audio') throw new Error(`音声素材「${info.title || info.filename}」は映像に表示できません（EDITOR の BGM・効果音で使います）`)
+          prepared = await layer.prepare(info)
         } catch (e) {
           reportRef.current?.('error', `${(e as Error).message} — 背景映像のみで続行します`)
         }

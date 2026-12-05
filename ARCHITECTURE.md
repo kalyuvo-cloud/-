@@ -33,7 +33,7 @@
 | ORIGIN VISUAL | 映像・素材 | `src/visual/*`（CosmosEngine, heroes, AssetLayer, OutputStage, Overlay, GraphicView, looks）, `server/assets.ts`, `server/http-assets.ts`, `screens/LibraryScreen.tsx` | LIVE WORLD（連続カメラパス） |
 | ORIGIN DIRECTOR | 演出制御 | `shared/scene.ts`, `shared/graphics.ts`, `shared/director.ts`, `server/director.ts`, `server/library.ts`, `src/lib/{presets,graphicPresets,switcher,libraryApi}.ts`, `components/{DirectorPanels,CommandPalette}.tsx`, `DirectorScreen` | |
 | AI INTEGRATION | 会話解析・映像提案 | `shared/ai.ts`（型・JSON Schema・convertAnalysis）, `server/ai.ts`（AiDirector）, `server/ai-prompt.ts`, `components/AiPanel.tsx` | 素材候補の絞り込み（大規模ライブラリ） |
-| ORIGIN EDITOR | 編集・書き出し | `EditorScreen`（プレースホルダ） | PHASE 6: FFmpeg ジョブ（サーバー側） |
+| ORIGIN EDITOR | 編集・書き出し | `shared/edit.ts`（プロジェクト・タイムライン・切り抜き）, `shared/subtitles.ts`, `server/editor.ts`（EditorService・ジョブ・/api/edit）, `server/edit-render.ts`（FFmpeg コマンド生成）, `src/lib/editApi.ts`, `components/editor/*`, `EditorScreen` | NVENC、音声認識・音声合成（PHASE 8） |
 | ORIGIN ARCHIVE | 記録 | `ArchiveScreen`（プレースホルダ） | PHASE 7: SQLite（§10-3 のスキーマ） |
 
 ## ディレクトリ
@@ -56,6 +56,10 @@ server/assets.ts      素材ライブラリ（走査・ffprobe・メタデータ
 server/http-assets.ts /api/assets（Range 配信・CSRF 対策）
 server/director.ts    演出モードと提案キュー（AUTO の安全装置）
 server/library.ts     /api/library（シーンリスト・保存図解、rev 競合検出）
+server/editor.ts      /api/edit（編集プロジェクト・書き出しジョブ・プロキシ）
+server/edit-render.ts FFmpeg の filter graph 生成（映像・音声・字幕・stem）
+shared/edit.ts        編集プロジェクトの型・タイムライン・Shorts の切り抜き
+shared/subtitles.ts   字幕の分割・SRT / ASS
 shared/assets.ts      素材の型・ライセンス・性質・公開可否
 ASSETS/               素材フォルダ（中身は Git 管理外）
 src/
@@ -124,6 +128,12 @@ OBS ではブラウザソースのサイズを設計サイズと一致させる�
 - **提案**: `director{propose}` → `Director.propose()` が検証してキューへ → ASSIST は `approve` で、AUTO は猶予・最短間隔を満たしたら `commit()`（人間の操作と同じ経路で保存・録画ログ・配信）。
 - **AI 解析（PHASE 5）**: 操作パネル `ai{append|analyze|…}` → `AiDirector`（会話はメモリのみ）→ Claude API（構造化出力）→ `convertAnalysis()`（parseSceneCommand / parseGraphic、素材 ID の実在確認、出典必要の強制）→ `switch_now` なら `director.propose(..., 'ai')` → 以降は通常の提案と同じ。状態は `ai` メッセージで操作パネルにだけ配信（出力ページには送らない）。
 - **シーンリスト**: `PUT /api/library`（rev 一致時のみ）→ `library-changed` を操作パネルへ配信 → 他のパネルが再読込。
+
+## データフロー（編集・書き出し）
+
+- **編集**: EDITOR は `useEditProject` で手元に即時反映 → 0.8 秒後に `PUT /api/edit/projects/:id`（rev 一致時のみ）→ `edit-changed` を他の操作パネルへ配信。
+- **書き出し**: `POST .../export` → `check()`（公開不可・欠損・収録中に ON AIR した素材）→ ジョブキュー（1 本ずつ、OBS 録画中は開始しない）→ `buildRender()` で filter graph を生成 → ffmpeg（`-progress` で進行状況）→ ffprobe で検証 → `edit-jobs` で配信。出力は `EXPORTS/<名前>_<日時>[_DRAFT]/`。
+- **プレビュー**: `/api/edit/recordings/:id/media`（Range 配信、MKV は `data/proxies/` の変換版）。
 
 ## 将来の拡張ポイント
 - **LIVE WORLD (§18-1)**: `CosmosEngine` のカメラ・Look 補間を「世界の中を移動する」連続カメラパスへ拡張。

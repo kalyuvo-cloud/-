@@ -61,6 +61,15 @@
   - 提案キューに AI 提案 → 承認 → `output.html` に DNA の 3D・フロー図・テロップ（未解明）・「VISUALIZATION · CG表現」
 - **未実施**: 実際の Claude API への接続（この環境に API キーがないため）。提案の質・切替頻度は実キーで確認が必要。
 
+### 2026-12-05 — PHASE 6（Linux クラウド環境、FFmpeg 6.1.1）
+- `npm run typecheck` ✅ / `npm test` ✅ 95/95 / `npm run lint` ✅（既存と同種の警告のみ）/ `npm run build` ✅
+- `tests/edit.test.ts`（18 件）: タイムライン計算（クロスフェードの重なり）・分割・正規化・字幕の分割と時間割り付け・SRT 往復・ASS 生成・書き出しコマンド・ファイル名
+- `tests/editor-relay.test.ts`（5 件、本物の FFmpeg）: 録画の probe、書き込みヘッダー必須、rev 競合 409、公開不可でブロック → DRAFT で 1920×1080 パッケージ（字幕なし版・stem・SRT/ASS）、権利更新後に Shorts 1080×1920、プロキシの Range 206、削除 → `.trash`
+- **UI TEST（Playwright、リレー + 20 秒・2 音声トラックの合成録画）** ✅ コンソールエラー 0
+  - 収録から編集 → テキストから字幕 5 枚を自動作成 → BGM 追加（公開不可の警告）→ 書き出し前の確認で本番ボタンがブロック → Shorts（上下分割）に切替 → DRAFT 書き出し完了
+  - 出力: 1080×1920 / 30fps / H.264 + AAC 48kHz / 20.0 秒。フレームに字幕・透かし・上下分割を確認
+- **未実施（Windows 実機が必要）**: OBS の実録画（MKV・複数音声トラック）、Premiere Pro / After Effects での読み込み、Windows のフォント（Yu Gothic）での字幕描画、長尺の書き出し時間
+
 ## 手動チェックリスト（Windows 実機）
 - [ ] `npm run check-env` がすべて ✔ / 想定どおりの ▲
 - [ ] OBS ブラウザソース 1114×1080 で `output.html` が 1:1・30fps で表示される
@@ -78,3 +87,9 @@
 - [ ] 1080p / 4K の H.264 MP4 素材を ON AIR → OBS で滑らかに再生（OBS の統計でフレーム落ちなし）
 - [ ] 素材の表示中に OBS のブラウザソースを「更新」→ 同じ素材が復元される
 - [ ] ASSETS のファイルを削除してから ON AIR → 通知が出て背景映像に戻る
+- [ ] EDITOR: OBS の MKV 録画 →「プレビュー用に変換」→ プレビューで再生できる
+- [ ] EDITOR: 音声トラック 1 / 2 が人間 / Claude 画面の音に割り当てられ、stem WAV が別々に出る
+- [ ] EDITOR: YouTube / Shorts の書き出しが YouTube にそのままアップロードできる形式（確認のみ・自動公開はしない）
+- [ ] EDITOR: 字幕（Yu Gothic）が画面からはみ出さず 2 行以内
+- [ ] EDITOR: 書き出しパッケージを Premiere Pro に読み込める（MP4・WAV・SRT）
+- [ ] EDITOR: 録画中は書き出しが開始されない

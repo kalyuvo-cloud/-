@@ -179,7 +179,7 @@ export function LibraryScreen() {
               ref={fileRef}
               type="file"
               multiple
-              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime,.m4v"
+              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime,.m4v,audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"
               className="hidden"
               onChange={(e) => {
                 if (e.target.files?.length) void doUpload(e.target.files)
@@ -300,13 +300,15 @@ function AssetCard({ a, selected, onAir, onSelect, onFavorite }: { a: Asset; sel
         <div className="relative aspect-video bg-void">
           {!thumbFailed ? (
             <img src={assetThumbUrl(a.id)} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setThumbFailed(true)} />
+          ) : a.kind === 'audio' ? (
+            <div className="flex h-full items-center justify-center font-mono text-[22px] text-faint">♪</div>
           ) : a.kind === 'video' ? (
             <video src={`${assetFileUrl(a.id)}#t=1`} muted preload="metadata" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full items-center justify-center text-[11px] text-faint">プレビューなし</div>
           )}
           <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.12em] text-white/80">
-            {a.kind === 'video' ? `▶ ${formatDuration(a.duration)}` : a.format.toUpperCase()}
+            {a.kind === 'video' ? `▶ ${formatDuration(a.duration)}` : a.kind === 'audio' ? `♪ ${formatDuration(a.duration)}` : a.format.toUpperCase()}
           </span>
           {onAir && <span className="absolute right-2 top-2 rounded bg-live px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.16em] text-white">ON AIR</span>}
           <button
@@ -384,7 +386,11 @@ function AssetDetail(p: { a: Asset; onAir: boolean; onSaved: (a: Asset) => void;
     <>
       <Panel title="PREVIEW" right={p.onAir ? <span className="font-mono text-[10px] tracking-[0.2em] text-live">● ON AIR</span> : undefined}>
         <div className="overflow-hidden rounded-lg bg-black">
-          {a.kind === 'video' ? (
+          {a.kind === 'audio' ? (
+            <div className="flex aspect-video w-full items-center justify-center p-4">
+              <audio key={a.id} src={assetFileUrl(a.id)} controls className="w-full" />
+            </div>
+          ) : a.kind === 'video' ? (
             <video key={a.id} src={assetFileUrl(a.id)} controls muted loop className="aspect-video w-full object-contain" />
           ) : (
             <img src={assetFileUrl(a.id)} alt={a.title} className="aspect-video w-full object-contain" />
@@ -393,7 +399,7 @@ function AssetDetail(p: { a: Asset; onAir: boolean; onSaved: (a: Asset) => void;
         <dl className="mt-3 grid grid-cols-[72px_1fr] gap-y-1 text-[11.5px]">
           <dt className="text-faint">解像度</dt>
           <dd className="font-mono text-mute">{a.width && a.height ? `${a.width}×${a.height}` : '—'}</dd>
-          {a.kind === 'video' && (
+          {a.kind !== 'image' && (
             <>
               <dt className="text-faint">長さ</dt>
               <dd className="font-mono text-mute">{formatDuration(a.duration)}</dd>
@@ -409,12 +415,16 @@ function AssetDetail(p: { a: Asset; onAir: boolean; onSaved: (a: Asset) => void;
         {a.width !== undefined && a.width < 1114 && (
           <p className="mt-2 text-[11.5px] text-warn">解像度が出力（1114px 幅）より低いため、拡大されて粗く見える可能性があります。</p>
         )}
+        {a.kind === 'audio' ? (
+          <p className="mt-3 text-[11.5px] leading-relaxed text-faint">音声素材は映像には表示されません。EDITOR で BGM・効果音・環境音として使います。</p>
+        ) : (
         <div className="mt-3 flex gap-2">
           <Button variant="primary" className="flex-1" onClick={p.onTake}>
             映像に表示（ON AIR）
           </Button>
           {p.onAir && <Button onClick={p.onClear}>外す</Button>}
         </div>
+        )}
       </Panel>
 
       <Panel

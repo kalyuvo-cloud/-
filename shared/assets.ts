@@ -14,11 +14,14 @@ export const ASSET_TREE: Record<string, string[]> = {
   SCIENCE: [],
   HISTORY: [],
   DATA: [],
+  /** 編集（PHASE 6）で使う音声素材。映像には表示されない */
+  AUDIO: ['BGM', 'SFX', 'AMBIENCE', 'VOICE'],
 }
 
 export const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp', 'avif'] as const
 export const VIDEO_EXT = ['mp4', 'webm', 'mov', 'm4v'] as const
-export type AssetKind = 'image' | 'video'
+export const AUDIO_EXT = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'] as const
+export type AssetKind = 'image' | 'video' | 'audio'
 
 /** ライセンス区分。権利関係が不明なものは公開用に使わない（§7-3） */
 export const LICENSES = ['unknown', 'own', 'public_domain', 'cc0', 'cc_by', 'cc_by_sa', 'cc_by_nc', 'agency', 'licensed', 'other'] as const
@@ -81,7 +84,7 @@ export interface Asset extends AssetMeta {
   bytes: number
   width?: number
   height?: number
-  /** 秒（動画のみ） */
+  /** 秒（動画・音声） */
   duration?: number
   modified: string
   /** 公開用に使えるか（ライセンス確認済み・商用利用可） */
@@ -147,6 +150,7 @@ export function kindOf(filename: string): AssetKind | null {
   const ext = filename.split('.').pop()?.toLowerCase() ?? ''
   if ((IMAGE_EXT as readonly string[]).includes(ext)) return 'image'
   if ((VIDEO_EXT as readonly string[]).includes(ext)) return 'video'
+  if ((AUDIO_EXT as readonly string[]).includes(ext)) return 'audio'
   return null
 }
 

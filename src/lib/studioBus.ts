@@ -6,6 +6,7 @@ import type { GraphicSpec } from '../../shared/graphics.ts'
 import { newId, type Cue, type DirectorAction, type DirectorStatus } from '../../shared/director.ts'
 import { reduce, restoreState } from '../../shared/state.ts'
 import type { AiAction, AiStatus } from '../../shared/ai.ts'
+import type { EditJob } from '../../shared/edit.ts'
 
 /**
  * StudioBus — 番組状態の同期
@@ -35,6 +36,8 @@ export interface BusSnapshot {
   director: DirectorStatus | null
   /** AI 解析（PHASE 5, Claude API）の状態。リレー接続時のみ */
   ai: AiStatus | null
+  /** ORIGIN EDITOR: 書き出し・プロキシ作成の進捗（リレー接続時のみ） */
+  editJobs: EditJob[]
 }
 
 export interface ObsResult {
@@ -80,6 +83,7 @@ class StudioBus {
       notices: [],
       director: null,
       ai: null,
+      editJobs: [],
     }
     this.channel?.addEventListener('message', (e: MessageEvent<StudioState>) => {
       // LOCAL モード時のみ BroadcastChannel の状態を採用（リレー接続中はリレーが正）
@@ -145,6 +149,12 @@ class StudioBus {
           break
         case 'ai':
           this.set({ ai: msg.status })
+          break
+        case 'edit-jobs':
+          this.set({ editJobs: msg.jobs })
+          break
+        case 'edit-changed':
+          this.editListeners.forEach((l) => l(msg.id, msg.rev))
           break
         case 'library-changed':
           this.libraryListeners.forEach((l) => l(msg.rev))
@@ -244,6 +254,15 @@ class StudioBus {
 
   ai(command: AiAction) {
     this.dispatch({ type: 'ai', command })
+  }
+
+  private editListeners = new Set<(id: string, rev: number) => void>()
+  /** 編集プロジェクトが保存・削除された（rev = -1 は削除） */
+  onEditChanged = (cb: (id: string, rev: number) => void) => {
+    this.editListeners.add(cb)
+    return () => {
+      this.editListeners.delete(cb)
+    }
   }
 
   private libraryListeners = new Set<(rev: number) => void>()

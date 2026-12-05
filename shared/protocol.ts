@@ -7,6 +7,7 @@
 import type { AiAction, AiStatus } from './ai.ts'
 import type { MeterLevels, ObsAction, ObsStatus, RecordingEntry } from './obs.ts'
 import type { Cue, DirectorAction, DirectorStatus } from './director.ts'
+import type { EditJob } from './edit.ts'
 import type { GraphicSpec } from './graphics.ts'
 import type { SceneCommand } from './scene.ts'
 
@@ -56,3 +57,7 @@ export type ServerMessage =
   | { type: 'director'; status: DirectorStatus }
   | { type: 'library-changed'; rev: number }
   | { type: 'ai'; status: AiStatus }
+  /** ORIGIN EDITOR（PHASE 6）: 書き出し・プロキシ作成の進捗 */
+  | { type: 'edit-jobs'; jobs: EditJob[] }
+  /** 編集プロジェクトが保存された（rev = -1 は削除） */
+  | { type: 'edit-changed'; id: string; rev: number }
