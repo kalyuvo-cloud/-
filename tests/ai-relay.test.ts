@@ -221,4 +221,46 @@ describe('AI 解析 via relay', () => {
     ctl.send({ type: 'ai', command: { action: 'setAuto', enabled: false } })
     ctl.close()
   }, 15000)
+
+  it('「ARCHIVE に保存」: only on explicit action, appends to the same session without duplicates (PHASE 7)', async () => {
+    const H = { 'content-type': 'application/json', 'x-origin-studio': '1' }
+    const B = `http://127.0.0.1:${PORT}/api/archive`
+    // 自動では保存されていない
+    let ov = (await (await fetch(`${B}/overview`)).json()) as { counts: { conversations: number; sessions: number } }
+    expect(ov.counts.conversations).toBe(0)
+    const ctl = await client('control')
+    // 出力ページからは保存できない
+    const out = await client('output')
+    out.send({ type: 'ai', command: { action: 'archive' } })
+    await new Promise((r) => setTimeout(r, 300))
+    ov = (await (await fetch(`${B}/overview`)).json()) as typeof ov
+    expect(ov.counts.sessions).toBe(0)
+
+    ctl.send({ type: 'ai', command: { action: 'archive' } })
+    const n = await ctl.wait('notice', (m) => m.message.includes('ARCHIVE に保存'))
+    expect(n.message).toContain('発言 2 件')
+    ctl.send({ type: 'ai', command: { action: 'archive' } })
+    const n2 = await ctl.wait('notice', (m) => m.message.includes('ARCHIVE に保存'))
+    expect(n2.message).toContain('発言 0 件')
+    const { sessions } = (await (await fetch(`${B}/sessions`)).json()) as { sessions: { id: string; topic: string; conversations: number }[] }
+    expect(sessions).toHaveLength(1)
+    expect(sessions[0].topic).toBe('DNA と生命')
+    expect(sessions[0].conversations).toBe(2)
+    const map = (await (await fetch(`${B}/map`)).json()) as { topics: { name: string; kind: string; parentId: string | null }[] }
+    const theme = map.topics.find((t) => t.name === 'DNA と生命')!
+    expect(theme.kind).toBe('THEME')
+    expect(map.topics.find((t) => t.name === 'DNA')?.kind).toBe('KEYWORD')
+    expect(map.topics.find((t) => t.name === '遺伝')?.kind).toBe('CONCEPT')
+    // 消去後に保存すると新しいセッション
+    ctl.send({ type: 'ai', command: { action: 'clear' } })
+    await ctl.wait('ai', (m) => m.status.transcript.length === 0)
+    ctl.send({ type: 'ai', command: { action: 'append', speaker: 'note', text: '次回は時間について' } })
+    await ctl.wait('ai', (m) => m.status.transcript.length === 1)
+    ctl.send({ type: 'ai', command: { action: 'archive', topic: '時間' } })
+    await ctl.wait('notice', (m) => m.message.includes('ARCHIVE に保存'))
+    const after = (await (await fetch(`${B}/sessions`, { headers: H })).json()) as { sessions: { topic: string }[] }
+    expect(after.sessions.map((s) => s.topic).sort()).toEqual(['DNA と生命', '時間'])
+    ctl.close()
+    out.close()
+  })
 })

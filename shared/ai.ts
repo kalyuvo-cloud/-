@@ -79,10 +79,12 @@ export type AiAction =
   | { action: 'clear' }
   | { action: 'analyze' }
   | { action: 'setAuto'; enabled: boolean }
+  /** ARCHIVE に保存（操作者の明示操作のときだけ。sessionId がなければ新しいセッションを作る） */
+  | { action: 'archive'; sessionId?: string; projectId?: string; topic?: string }
 
 export function isAiAction(v: unknown): v is AiAction {
   if (typeof v !== 'object' || v === null) return false
-  return ['append', 'remove', 'clear', 'analyze', 'setAuto'].includes((v as { action?: unknown }).action as string)
+  return ['append', 'remove', 'clear', 'analyze', 'setAuto', 'archive'].includes((v as { action?: unknown }).action as string)
 }
 
 // ───────────────────────── output schema（structured outputs） ─────────────────────────

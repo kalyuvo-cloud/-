@@ -55,6 +55,14 @@ try {
 console.log('\nTOOLS')
 const [maj, min] = process.versions.node.split('.').map(Number)
 ;(maj > 22 || (maj === 22 && min >= 18) ? ok : ng)(`Node.js ${process.versions.node}（必要: 22.18 以上）`)
+try {
+  process.removeAllListeners('warning') // SQLite の ExperimentalWarning を表示しない
+  const { DatabaseSync } = await import('node:sqlite')
+  const v = new DatabaseSync(':memory:').prepare('select sqlite_version() v').get().v
+  ok(`SQLite ${v}（Node 標準の node:sqlite / ARCHIVE で使用）`)
+} catch {
+  ng('node:sqlite が使えません（ARCHIVE に必要。Node.js 22.18 以上に更新してください）')
+}
 const npmV = sh('npm -v')
 npmV ? ok(`npm ${npmV}`) : ng('npm が見つかりません')
 const gitV = sh('git --version')

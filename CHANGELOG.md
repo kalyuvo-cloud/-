@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.7.0] — 2026-12-05 — PHASE 7: ORIGIN ARCHIVE
+### Added
+- ARCHIVE（`server/archive.ts`, `shared/archive.ts`）: Node 標準の `node:sqlite` で `data/archive.sqlite` に保存。§10-3 のテーブル＋探究マップ（topic / topic_link / topic_session）・発見（finding）
+- `/api/archive/*`: プロジェクト・セッション・会話・出典・マップ・発見・録画・完成動画・検索・JSON 書き出し・バックアップ。`archive-changed` メッセージで他の操作パネルも更新
+- ARCHIVE 画面（`src/components/archive/*`）: プロジェクト / 会話履歴 / 動画一覧 / 探究マップ / 出典一覧、横断検索、保存先・バックアップ
+- STUDIO の会話パネルに「ARCHIVE に保存」: 会話・解析のテーマ/キーワード/概念（マップへ）・要出典の主張（発見へ）を保存。続けて保存すると同じセッションに追記（重複なし）
+- 録画ログ・素材・書き出し履歴を ARCHIVE に索引（完成動画は書き出し履歴の 100 件制限を超えて残る）
+- 自動バックアップ（起動時 1 日 1 回、`data/backups/`、14 世代）
+- `npm run check-env` に SQLite の確認
+- テスト 11 件追加（計 106 件）
+### Changed
+- 会話テキストの扱い: 自動では保存しない（従来どおり）。操作者が「ARCHIVE に保存」または貼り付けたときだけ、このパソコンに保存する（外部送信なし）
+- `npm run relay` で SQLite の ExperimentalWarning を表示しない
+
 ## [0.6.0] — 2026-12-05 — PHASE 6: ORIGIN EDITOR
 ### Added
 - EDITOR 画面（`src/screens/EditorScreen.tsx`, `src/components/editor/*`）: 収録から編集プロジェクトを作成、素材ビン、プレビュー、タイムライン（映像・テロップ・字幕・音声）、インスペクタ（選択 / 字幕 / 音声 / 書き出し）、キーボード操作（Space / S / I / O / T / ←→ / Ctrl+Z）

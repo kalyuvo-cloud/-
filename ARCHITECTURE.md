@@ -20,7 +20,7 @@
 │  ┌──────────────────────────────────────────────────────┴────────┐  │
 │  │ ORIGIN RELAY  (Node, 127.0.0.1:4317)                           │  │
 │  │  番組状態の保持・配信・永続化 (data/state.json)                    │  │
-│  │  将来: Claude API プロキシ / SQLite / FFmpeg ジョブ / OBS 制御      │  │
+│  │  OBS 制御 / Claude API / FFmpeg ジョブ / ARCHIVE (SQLite)         │  │
 │  └────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -34,7 +34,7 @@
 | ORIGIN DIRECTOR | 演出制御 | `shared/scene.ts`, `shared/graphics.ts`, `shared/director.ts`, `server/director.ts`, `server/library.ts`, `src/lib/{presets,graphicPresets,switcher,libraryApi}.ts`, `components/{DirectorPanels,CommandPalette}.tsx`, `DirectorScreen` | |
 | AI INTEGRATION | 会話解析・映像提案 | `shared/ai.ts`（型・JSON Schema・convertAnalysis）, `server/ai.ts`（AiDirector）, `server/ai-prompt.ts`, `components/AiPanel.tsx` | 素材候補の絞り込み（大規模ライブラリ） |
 | ORIGIN EDITOR | 編集・書き出し | `shared/edit.ts`（プロジェクト・タイムライン・切り抜き）, `shared/subtitles.ts`, `server/editor.ts`（EditorService・ジョブ・/api/edit）, `server/edit-render.ts`（FFmpeg コマンド生成）, `src/lib/editApi.ts`, `components/editor/*`, `EditorScreen` | NVENC、音声認識・音声合成（PHASE 8） |
-| ORIGIN ARCHIVE | 記録 | `ArchiveScreen`（プレースホルダ） | PHASE 7: SQLite（§10-3 のスキーマ） |
+| ORIGIN ARCHIVE | 記録・知識 | `shared/archive.ts`（型・貼り付けの読み取り・マップ配置）, `server/archive.ts`（ArchiveStore: node:sqlite・索引・/api/archive・バックアップ）, `src/lib/archiveApi.ts`, `components/archive/*`, `ArchiveScreen` | 全文検索の高速化、EDITOR との直接の紐付け |
 
 ## ディレクトリ
 
@@ -57,6 +57,8 @@ server/http-assets.ts /api/assets（Range 配信・CSRF 対策）
 server/director.ts    演出モードと提案キュー（AUTO の安全装置）
 server/library.ts     /api/library（シーンリスト・保存図解、rev 競合検出）
 server/editor.ts      /api/edit（編集プロジェクト・書き出しジョブ・プロキシ）
+server/archive.ts     /api/archive（SQLite data/archive.sqlite、録画・素材・完成動画の索引、バックアップ）
+shared/archive.ts     ARCHIVE の型・会話テキストの読み取り・探究マップの配置
 server/edit-render.ts FFmpeg の filter graph 生成（映像・音声・字幕・stem）
 shared/edit.ts        編集プロジェクトの型・タイムライン・Shorts の切り抜き
 shared/subtitles.ts   字幕の分割・SRT / ASS
@@ -126,7 +128,7 @@ OBS ではブラウザソースのサイズを設計サイズと一致させる�
 
 - **CUE → TAKE**: `cue`（準備）→ 全クライアントへ配信、CUE モニター（`output.html?monitor=cue`）が描画 → `take-cue{id}` で `program`/`graphic` に昇格。id が違えば無視。
 - **提案**: `director{propose}` → `Director.propose()` が検証してキューへ → ASSIST は `approve` で、AUTO は猶予・最短間隔を満たしたら `commit()`（人間の操作と同じ経路で保存・録画ログ・配信）。
-- **AI 解析（PHASE 5）**: 操作パネル `ai{append|analyze|…}` → `AiDirector`（会話はメモリのみ）→ Claude API（構造化出力）→ `convertAnalysis()`（parseSceneCommand / parseGraphic、素材 ID の実在確認、出典必要の強制）→ `switch_now` なら `director.propose(..., 'ai')` → 以降は通常の提案と同じ。状態は `ai` メッセージで操作パネルにだけ配信（出力ページには送らない）。
+- **AI 解析（PHASE 5）**: 操作パネル `ai{append|analyze|…}` → `AiDirector`（会話はメモリのみ。「ARCHIVE に保存」を押したときだけ SQLite へ）→ Claude API（構造化出力）→ `convertAnalysis()`（parseSceneCommand / parseGraphic、素材 ID の実在確認、出典必要の強制）→ `switch_now` なら `director.propose(..., 'ai')` → 以降は通常の提案と同じ。状態は `ai` メッセージで操作パネルにだけ配信（出力ページには送らない）。
 - **シーンリスト**: `PUT /api/library`（rev 一致時のみ）→ `library-changed` を操作パネルへ配信 → 他のパネルが再読込。
 
 ## データフロー（編集・書き出し）
@@ -134,6 +136,13 @@ OBS ではブラウザソースのサイズを設計サイズと一致させる�
 - **編集**: EDITOR は `useEditProject` で手元に即時反映 → 0.8 秒後に `PUT /api/edit/projects/:id`（rev 一致時のみ）→ `edit-changed` を他の操作パネルへ配信。
 - **書き出し**: `POST .../export` → `check()`（公開不可・欠損・収録中に ON AIR した素材）→ ジョブキュー（1 本ずつ、OBS 録画中は開始しない）→ `buildRender()` で filter graph を生成 → ffmpeg（`-progress` で進行状況）→ ffprobe で検証 → `edit-jobs` で配信。出力は `EXPORTS/<名前>_<日時>[_DRAFT]/`。
 - **プレビュー**: `/api/edit/recordings/:id/media`（Range 配信、MKV は `data/proxies/` の変換版）。
+
+## データフロー（ARCHIVE）
+
+- **人が書くデータ**: ARCHIVE 画面 → `/api/archive/*`（X-Origin-Studio 必須）→ `ArchiveStore`（SQLite）→ `archive-changed` を操作パネルへ配信 → 各画面が読み直す。
+- **会話の保存**: 貼り付け（`POST /sessions/:id/conversations`）、または STUDIO の会話パネル `ai{archive}` → `AiDirector` → リレーが会話・解析結果をセッション・マップ・発見に書く（同じ発言は ext_id で重複させない）。
+- **索引**: 録画ログ・素材・書き出しの変更 → `scheduleSync()`（0.8 秒まとめ）→ recording / scene / asset / video を更新（セッションの紐付けは保持）。
+- **保護**: 起動時に 1 日 1 回 `VACUUM INTO data/backups/archive-YYYYMMDD.sqlite`（14 世代）。ARCHIVE が開けなくてもリレーは起動する。
 
 ## 将来の拡張ポイント
 - **LIVE WORLD (§18-1)**: `CosmosEngine` のカメラ・Look 補間を「世界の中を移動する」連続カメラパスへ拡張。

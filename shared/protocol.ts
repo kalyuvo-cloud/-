@@ -61,3 +61,5 @@ export type ServerMessage =
   | { type: 'edit-jobs'; jobs: EditJob[] }
   /** 編集プロジェクトが保存された（rev = -1 は削除） */
   | { type: 'edit-changed'; id: string; rev: number }
+  /** ARCHIVE（PHASE 7）のデータが変わった（操作パネルが読み直す） */
+  | { type: 'archive-changed'; what: string }

@@ -5,7 +5,7 @@
 ## 絶対に守る理念
 - 「人間と AI が対話しながら世界を探究し、その過程を美しい映像作品にする」を維持する。
 - **Claude 公式 Web 画面を実際に使う**。独自チャット UI で置き換えない。公式画面の DOM 解析・非公式 API に依存しない（§4-2）。
-- Claude API 経由の解析（PHASE 5）は公式画面の対話とは**別系統**として扱い、混同・誤認させない。会話は操作者の貼り付けのみ（自動取得しない）。外部送信は明示操作または明示的に有効化した自動解析のときだけ。会話テキストはディスクに保存しない。
+- Claude API 経由の解析（PHASE 5）は公式画面の対話とは**別系統**として扱い、混同・誤認させない。会話は操作者の貼り付けのみ（自動取得しない）。外部送信は明示操作または明示的に有効化した自動解析のときだけ。会話テキストは自動ではディスクに保存しない（ARCHIVE への保存は操作者の明示操作＝貼り付け / 「ARCHIVE に保存」のときだけ。ローカルのみ）。
 - 科学的事実と解釈を区別する（VERIFIED / THEORY / HYPOTHESIS / UNKNOWN / PHILOSOPHY / SPECULATION, §11）。
 - 生成映像・CG を実際の観測映像に見せない。出力には既定で「VISUALIZATION · CG表現」ラベルを出す。
 - 未実装機能を完成済みと表示・報告しない。UI では `NotYet` / `PhaseBadge` で正直に示す。
@@ -27,6 +27,7 @@
 - 素材 API の書き込みは `X-Origin-Studio: 1` ヘッダー必須。UI から素材ファイルを削除しない。
 - 編集（PHASE 6）は `server/editor.ts`（/api/edit・ジョブ）と `server/edit-render.ts`（FFmpeg コマンド生成）。書き出しは 1 本ずつ、OBS 録画中は開始しない。公開不可の素材（収録中に ON AIR したものを含む）があれば本番の書き出しをブロックし、DRAFT は透かしを必ず入れる。録画・素材ファイルを EDITOR から変更・削除しない。プロジェクト削除は `.trash` へ。プレビューと書き出しの切り抜きは `layoutRects()` を共有する。
 - Claude 画面の音（録画トラック）と生成した AI 音声は別の役割として扱う（§9-3）。音声認識・音声合成は未実装（NotYet）。
+- ARCHIVE（PHASE 7）は `server/archive.ts`（Node 標準 `node:sqlite`、`data/archive.sqlite`）。録画ログ・素材・書き出し履歴は元データのまま（JSON / ASSETS）で、ARCHIVE は索引を持つだけ。録画中の経路に ARCHIVE を挟まない。ARCHIVE が開けなくてもリレーは止めない。書き込みは `X-Origin-Studio: 1` 必須、削除は確認つき、URL は http/https のみ。SQL は `server/archive.ts` に閉じ込める。
 - テストでリレーを起動するときは `ORIGIN_ASSETS_DIR` / `ORIGIN_DATA_DIR` / `ORIGIN_EXPORT_DIR` を一時ディレクトリにする。
 - `shared/` はブラウザと Node 双方から読むため依存ライブラリを持たない。TS は erasable syntax のみ（Node の type stripping で直接実行）。
 

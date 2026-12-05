@@ -121,8 +121,24 @@ export function AiPanel() {
           <div className="mt-3 border-t border-line/70 pt-2">
             <div className="flex items-center justify-between">
               <button className="text-[11.5px] text-faint hover:text-mute" onClick={() => setShowLog(!showLog)}>
-                {showLog ? '▾' : '▸'} 会話テキスト {ai.transcript.length} 件（メモリ上のみ・保存しません）
+                {showLog ? '▾' : '▸'} 会話テキスト {ai.transcript.length} 件（メモリ上のみ・自動では保存しません）
               </button>
+              {ai.transcript.length > 0 && (
+                <button
+                  className="ml-auto mr-3 text-[11px] text-faint hover:text-accent"
+                  title="会話・解析結果をこのパソコンの ARCHIVE に保存します（外部には送信しません）"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `会話テキスト ${ai.transcript.length} 件と解析結果（テーマ・キーワード・要出典の主張）を、このパソコンの ARCHIVE（data/archive.sqlite）に保存します。\n外部には送信しません。続けて保存すると同じセッションに追記されます。よろしいですか？`,
+                      )
+                    )
+                      aiCall({ action: 'archive' })
+                  }}
+                >
+                  ARCHIVE に保存
+                </button>
+              )}
               {ai.transcript.length > 0 && (
                 <button
                   className="text-[11px] text-faint hover:text-live"

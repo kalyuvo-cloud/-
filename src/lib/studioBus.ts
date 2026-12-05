@@ -156,6 +156,9 @@ class StudioBus {
         case 'edit-changed':
           this.editListeners.forEach((l) => l(msg.id, msg.rev))
           break
+        case 'archive-changed':
+          this.archiveListeners.forEach((l) => l(msg.what))
+          break
         case 'library-changed':
           this.libraryListeners.forEach((l) => l(msg.rev))
           break
@@ -257,6 +260,14 @@ class StudioBus {
   }
 
   private editListeners = new Set<(id: string, rev: number) => void>()
+  private archiveListeners = new Set<(what: string) => void>()
+  /** ARCHIVE のデータが変わった（PHASE 7） */
+  onArchiveChanged = (cb: (what: string) => void) => {
+    this.archiveListeners.add(cb)
+    return () => {
+      this.archiveListeners.delete(cb)
+    }
+  }
   /** 編集プロジェクトが保存・削除された（rev = -1 は削除） */
   onEditChanged = (cb: (id: string, rev: number) => void) => {
     this.editListeners.add(cb)

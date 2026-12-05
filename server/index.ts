@@ -28,6 +28,7 @@ import { createAssetRoutes } from './http-assets.ts'
 import { Director, DirectorError } from './director.ts'
 import { createLibraryRoutes, LibraryStore } from './library.ts'
 import { EditorService } from './editor.ts'
+import { ArchiveStore } from './archive.ts'
 import { AiDirector, AiError, type Effort } from './ai.ts'
 import { isAiAction } from '../shared/ai.ts'
 
@@ -70,9 +71,12 @@ const recentReports = new Map<string, number>()
 
 // ───────────────────────── OBS / recordings ─────────────────────────
 
-const recordings = new RecordingLog(resolve(DATA_DIR, 'recordings.json'), (list) =>
-  broadcast({ type: 'recordings', recordings: list.slice(0, 50) }, 'control'),
-)
+const recordings = new RecordingLog(resolve(DATA_DIR, 'recordings.json'), (list) => {
+  broadcast({ type: 'recordings', recordings: list.slice(0, 50) }, 'control')
+  archive?.scheduleSync()
+})
+/** ORIGIN ARCHIVE（PHASE 7）。下で作成する（録画ログ・素材・書き出しの変更で索引を更新） */
+let archive: ArchiveStore | null = null
 
 let reconciled = false
 const obs = new ObsController({
@@ -111,7 +115,10 @@ try {
 }
 const assetRoutes = createAssetRoutes(assets, {
   maxUploadBytes: num(process.env.ORIGIN_MAX_UPLOAD_GB, 8) * 1024 ** 3,
-  onChange: () => broadcast({ type: 'assets-changed' }),
+  onChange: () => {
+    broadcast({ type: 'assets-changed' })
+    archive?.scheduleSync()
+  },
 })
 
 // ───────────────────────── director / library ─────────────────────────
@@ -161,6 +168,39 @@ const ai = new AiDirector({
   propose: (command, graphic, reason) => director.propose(command, graphic, reason, 'ai').id,
   onChange: (status) => broadcast({ type: 'ai', status }, 'control'),
   onNotice: (level, message) => broadcast({ type: 'notice', level, message }, 'control'),
+  // 操作者が「アーカイブに保存」を押したときだけ呼ばれる（自動では保存しない）
+  archive: (req) => {
+    if (!archive) throw new Error('ARCHIVE を開けませんでした')
+    const a = archive
+    const last = req.analyses[0]
+    // 前回保存したセッションが削除されていれば新しく作る
+    const reuse = req.sessionId && a.sessions().some((s) => s.id === req.sessionId) ? req.sessionId : undefined
+    const sessionId =
+      reuse ??
+      a.createSession({ projectId: req.projectId ?? null, topic: req.topic?.trim() || last?.theme || 'STUDIO の会話', startedAt: req.transcript[0] ? new Date(req.transcript[0].at).toISOString() : undefined }).id
+    const added = a.addConversations(
+      sessionId,
+      req.transcript.map((t) => ({ speaker: t.speaker, content: t.text, timestamp: new Date(t.at).toISOString(), extId: t.id })),
+      'ai-panel',
+    )
+    // 解析結果（テーマ・概念・キーワード）を探究マップへ、要出典の主張を「発見」へ
+    let topics = 0
+    let claims = 0
+    const existing = new Set(a.findings(sessionId).map((f) => f.text))
+    for (const an of req.analyses) {
+      const theme = an.theme ? a.ensureTopic(an.theme, 'THEME', null, null, sessionId) : null
+      for (const c of an.concepts) if (a.ensureTopic(c.name, 'CONCEPT', c.kind === 'PHILOSOPHY' ? 'PHILOSOPHY' : null, theme, sessionId)) topics++
+      for (const k of an.keywords) if (a.ensureTopic(k.text, 'KEYWORD', k.knowledge ?? null, theme, sessionId)) topics++
+      for (const claim of an.claimsNeedingSource) {
+        if (existing.has(claim)) continue
+        existing.add(claim)
+        a.createFinding({ sessionId, text: claim, knowledge: 'UNKNOWN', needsSource: true })
+        claims++
+      }
+    }
+    broadcast({ type: 'archive-changed', what: 'all' }, 'control')
+    return { sessionId, message: `ARCHIVE に保存しました（発言 ${added} 件を追加${topics ? `・マップ ${topics} 語` : ''}${claims ? `・要出典 ${claims} 件` : ''}）` }
+  },
 })
 
 const editor = new EditorService({
@@ -169,10 +209,34 @@ const editor = new EditorService({
   assets,
   recordings: () => recordings.list(),
   isRecording: () => obs.getStatus().recording.active,
-  onJobs: (jobs) => broadcast({ type: 'edit-jobs', jobs }, 'control'),
+  onJobs: (jobs) => {
+    broadcast({ type: 'edit-jobs', jobs }, 'control')
+    archive?.scheduleSync()
+  },
   onProjectChanged: (id, rev) => broadcast({ type: 'edit-changed', id, rev }, 'control'),
 })
 const editorRoutes = editor.routes()
+
+try {
+  archive = new ArchiveStore({
+    dataDir: DATA_DIR,
+    recordings: () => recordings.list(),
+    assets: () => assets.list(),
+    jobs: () => editor.jobList(),
+    editProject: (id) => {
+      try {
+        return editor.get(id)
+      } catch {
+        return null
+      }
+    },
+    onChange: (what) => broadcast({ type: 'archive-changed', what }, 'control'),
+  })
+} catch (e) {
+  // ARCHIVE が開けなくても収録・映像・編集は止めない
+  console.warn('[relay] ARCHIVE (SQLite) を開けません:', (e as Error).message)
+}
+const archiveRoutes = archive?.routes() ?? null
 
 const library = new LibraryStore(resolve(DATA_DIR, 'library.json'))
 const libraryRoutes = createLibraryRoutes(library, (rev) => broadcast({ type: 'library-changed', rev }, 'control'))
@@ -183,6 +247,7 @@ const http = createServer(async (req, res) => {
   if (await assetRoutes(req, res)) return
   if (await libraryRoutes(req, res)) return
   if (await editorRoutes(req, res)) return
+  if (archiveRoutes && (await archiveRoutes(req, res))) return
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
     res.end(
@@ -348,6 +413,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
     director.dispose()
     ai.dispose()
     editor.dispose()
+    archive?.dispose()
     void obs.stop().finally(() => process.exit(0))
     setTimeout(() => process.exit(0), 1000).unref()
   })

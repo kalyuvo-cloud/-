@@ -6,7 +6,8 @@
  *
  * - API キーは .env（ANTHROPIC_API_KEY）からサーバー側でのみ使う。ブラウザには渡さない（§17）
  * - 外部送信は「解析」を押したとき、または操作者が明示的に有効にした自動解析のときだけ
- * - 会話テキストはメモリ上のみに保持し、ディスクには保存しない（リレー再起動で消える）
+ * - 会話テキストはメモリ上のみに保持し、自動ではディスクに保存しない（リレー再起動で消える）。
+ *   操作者が「ARCHIVE に保存」を押したときだけ data/archive.sqlite に保存する（PHASE 7。外部送信はしない）
  * - AI の出力は必ず convertAnalysis()（→ parseSceneCommand / parseGraphic）を通す
  * - 提案を ON AIR にするかは director が決める（ASSIST = 人間の承認 / AUTO = 安全装置つき）
  */
@@ -52,6 +53,8 @@ export interface AiOptions {
   propose: (command: SceneCommand, graphic: GraphicSpec | null | undefined, reason: string) => string
   onChange: (s: AiStatus) => void
   onNotice: (level: 'info' | 'warn' | 'error', message: string) => void
+  /** ARCHIVE への保存（PHASE 7）。会話と解析結果を渡す。戻り値は通知文 */
+  archive?: (req: { sessionId?: string; projectId?: string; topic?: string; transcript: TranscriptEntry[]; analyses: Analysis[] }) => { message: string; sessionId: string }
 }
 
 export class AiError extends Error {}
@@ -72,6 +75,8 @@ export class AiDirector {
   private lastRunAt = 0
   private autoTimer: NodeJS.Timeout | undefined
   private seq = 0
+  /** 直前に保存した ARCHIVE のセッション（続けて保存すると同じセッションに追記。消去でリセット） */
+  private archiveSessionId: string | undefined
 
   constructor(opts: AiOptions) {
     this.opts = opts
@@ -121,12 +126,28 @@ export class AiDirector {
         return
       case 'clear':
         this.transcript = []
+        this.archiveSessionId = undefined
         clearTimeout(this.autoTimer)
         this.changed()
         return
       case 'analyze':
         void this.analyze()
         return
+      case 'archive': {
+        if (!this.opts.archive) throw new AiError('ARCHIVE が使えません')
+        if (!this.transcript.length && !this.analyses.length) throw new AiError('保存する会話がありません')
+        const sessionId = typeof cmd.sessionId === 'string' && cmd.sessionId ? cmd.sessionId : this.archiveSessionId
+        const r = this.opts.archive({
+          ...(sessionId ? { sessionId } : {}),
+          ...(typeof cmd.projectId === 'string' && cmd.projectId ? { projectId: cmd.projectId } : {}),
+          ...(typeof cmd.topic === 'string' ? { topic: cmd.topic } : {}),
+          transcript: [...this.transcript],
+          analyses: [...this.analyses],
+        })
+        this.archiveSessionId = r.sessionId
+        this.opts.onNotice('info', r.message)
+        return
+      }
       case 'setAuto':
         this.autoAnalyze = cmd.enabled === true
         this.persist()

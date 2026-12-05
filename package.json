@@ -1,12 +1,12 @@
 {
   "name": "the-origin-studio",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n relay,web -c \"#8CCFFF,#D6B978\" \"npm:relay\" \"npm:web\"",
     "web": "vite",
-    "relay": "node --env-file-if-exists=.env server/index.ts",
+    "relay": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/index.ts",
     "build": "tsc -b && vite build",
     "start": "concurrently -k -n relay,web \"npm:relay\" \"vite preview\"",
     "typecheck": "tsc -b",
